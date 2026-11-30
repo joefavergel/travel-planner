@@ -1,0 +1,509 @@
+import {
+  AdvancedMarker,
+  APILoadingStatus,
+  ColorScheme,
+  InfoWindow,
+  Map,
+  Polyline,
+  useApiLoadingStatus,
+  useMap,
+  type MapMouseEvent,
+} from "@vis.gl/react-google-maps";
+import { useEffect, useState } from "react";
+import { AIR, CATS, ISLAND_BOUNDS } from "../../../shared/trip";
+import type { AirportCode } from "../../../shared/types";
+import { useTripActions } from "../../api/actions";
+import { useTripData } from "../../api/derived";
+import { arc, boundsOf, mapsLink } from "../../lib/geo";
+import { optionLetter } from "../../lib/itinerary";
+import { HAS_GOOGLE, useFetchPlace } from "../../lib/places";
+import { useUI, type Candidate } from "../../state/ui";
+import { Icon } from "../icons";
+import { OptionTarget } from "../OptionTarget";
+import { PlaceSearch, savedToCandidate } from "../PlaceSearch";
+
+const MAP_ID = import.meta.env.VITE_GOOGLE_MAP_ID || "DEMO_MAP_ID";
+const ROUTE_BOUNDS = boundsOf(Object.values(AIR))!;
+const PAD = { top: 80, left: 40, right: 40, bottom: 40 };
+
+/** Mapa de Google con el itinerario: reemplaza el MapView de Leaflet del HTML original. */
+export function TripMap() {
+  return (
+    <section className="mapwrap" aria-label="Mapa">
+      {HAS_GOOGLE ? <GoogleLayer /> : <NoMap text="Falta VITE_GOOGLE_MAPS_API_KEY en .env. El itinerario sigue funcionando sin el mapa." />}
+      <div className="overlay ov-top">
+        <MapSearch />
+        <ViewToggle />
+      </div>
+      <PickBar />
+    </section>
+  );
+}
+
+function NoMap({ text }: { text: string }) {
+  return (
+    <div id="map">
+      <div className="nomap">{text}</div>
+    </div>
+  );
+}
+
+function GoogleLayer() {
+  const status = useApiLoadingStatus();
+  const pick = useUI((s) => s.pick);
+  const editing = useUI((s) => !!s.editor && s.editor.item.kind !== "flight");
+  const fetchPlace = useFetchPlace();
+  const act = useTripActions();
+
+  if (status === APILoadingStatus.FAILED || status === APILoadingStatus.AUTH_FAILURE)
+    return <NoMap text="No se pudo cargar Google Maps (revisa la clave o la conexión). El itinerario sigue funcionando; recarga para intentarlo de nuevo." />;
+
+  const onClick = (e: MapMouseEvent) => {
+    const ui = useUI.getState();
+    const ll = e.detail.latLng;
+    if (ui.pick && ll) {
+      const done = ui.pick.done;
+      ui.stopPick();
+      done(ll);
+      return;
+    }
+    if (e.detail.placeId) {
+      // POI del mapa de Google: abrir nuestra tarjeta en lugar de la de Google.
+      e.stop();
+      void fetchPlace(e.detail.placeId).then((c) => {
+        if (!c) return;
+        if (editing) {
+          const id = act.saveCandidate(c);
+          const ed = useUI.getState().editor;
+          if (ed) ui.patchEditor({ placeId: id, ...(ed.item.title ? {} : { title: c.name }), ...(ed.isNew && ed.item.cat === "otro" ? { cat: c.cat } : {}) });
+        } else ui.setCandidate({ ...c, savedId: act.findSaved(c)?.id });
+      });
+      return;
+    }
+    ui.setCandidate(null);
+  };
+
+  return (
+    <div id="map" className={pick ? "picking" : undefined}>
+      <Map
+        mapId={MAP_ID}
+        defaultBounds={{ ...ISLAND_BOUNDS, padding: PAD }}
+        gestureHandling="greedy"
+        disableDefaultUI
+        zoomControl
+        scaleControl
+        clickableIcons
+        colorScheme={ColorScheme.FOLLOW_SYSTEM}
+        draggableCursor={pick ? "crosshair" : undefined}
+        onClick={onClick}
+        style={{ position: "absolute", inset: 0 }}
+      >
+        <CameraController />
+        <FlightLayer />
+        <DayRoutes />
+        <ActivityPins />
+        <SavedPins />
+        <DraftMarker />
+        <CandidateInfo />
+      </Map>
+    </div>
+  );
+}
+
+/* ---------- cámara: aplica los pedidos de foco del resto de la app ---------- */
+function CameraController() {
+  const map = useMap();
+  const camera = useUI((s) => s.camera);
+  useEffect(() => {
+    if (!map || !camera) return;
+    if (camera.kind === "point") {
+      map.panTo({ lat: camera.lat, lng: camera.lng });
+      if ((map.getZoom() ?? 0) < camera.zoom) map.setZoom(camera.zoom);
+      return;
+    }
+    const bounds = camera.kind === "view" ? (camera.view === "ruta" ? ROUTE_BOUNDS : ISLAND_BOUNDS) : camera.bounds;
+    map.fitBounds(bounds, PAD);
+    const max = camera.kind === "bounds" ? camera.maxZoom : undefined;
+    if (max) {
+      const l = google.maps.event.addListenerOnce(map, "idle", () => {
+        if ((map.getZoom() ?? 0) > max) map.setZoom(max);
+      });
+      return () => google.maps.event.removeListener(l);
+    }
+  }, [map, camera]);
+  return null;
+}
+
+/* ---------- vuelos: arcos punteados y aeropuertos ---------- */
+const dotted = (scale = 1.6, repeat = "10px"): google.maps.IconSequence[] => [
+  { icon: { path: google.maps.SymbolPath.CIRCLE, scale, fillOpacity: 1, strokeOpacity: 0 }, offset: "0", repeat },
+];
+const dashed = (repeat = "13px"): google.maps.IconSequence[] => [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 0.75, scale: 3 }, offset: "0", repeat }];
+
+function FlightLayer() {
+  const { list, day } = useTripData();
+  const sel = useUI((s) => s.sel);
+  const hot = useUI((s) => s.hot);
+  const flights = list.filter((f) => f.kind === "flight" && f.from in AIR && f.to in AIR);
+  const used = new Set(flights.flatMap((f) => [f.from, f.to]));
+  const hotFlight = flights.find((f) => f.id === hot);
+  return (
+    <>
+      {flights.map((f) => {
+        const c = day(f.day).c;
+        const icons = dotted(sel === f.id ? 2.4 : 1.6).map((s) => ({ ...s, icon: { ...(s.icon as google.maps.Symbol), fillColor: c } }));
+        return (
+          <Polyline
+            key={f.id}
+            path={arc(AIR[f.from as AirportCode], AIR[f.to as AirportCode])}
+            strokeOpacity={0}
+            strokeWeight={8}
+            icons={icons}
+            onClick={() => useUI.getState().select(f.id, "map")}
+          />
+        );
+      })}
+      {[...used].map((code) => {
+        const a = AIR[code as AirportCode];
+        const isHot = hotFlight && (hotFlight.from === code || hotFlight.to === code);
+        return (
+          <AdvancedMarker key={code} position={a} title={`${a.full} (${a.city})`} zIndex={-1} anchorLeft="-50%" anchorTop="-50%">
+            <div className={"apt" + (isHot ? " hot" : "")}>{code}</div>
+          </AdvancedMarker>
+        );
+      })}
+    </>
+  );
+}
+
+/* ---------- ruta punteada de cada día ---------- */
+function DayRoutes() {
+  const { list, places, days } = useTripData();
+  const editingId = useUI((s) => s.editor?.item.id);
+  return (
+    <>
+      {days.map((d) => {
+        const pts = list.flatMap((it) => {
+          if (it.day !== d.d || it.kind === "flight" || it.id === editingId || !it.placeId) return [];
+          const p = places.get(it.placeId);
+          return p ? [{ lat: p.lat, lng: p.lng }] : [];
+        });
+        if (pts.length < 2) return null;
+        const icons = dashed().map((s) => ({ ...s, icon: { ...(s.icon as google.maps.Symbol), strokeColor: d.c } }));
+        return <Polyline key={d.d} path={pts} strokeOpacity={0} icons={icons} clickable={false} />;
+      })}
+    </>
+  );
+}
+
+/* ---------- actividades: pines numerados con el color del día ---------- */
+function ActivityPins() {
+  const { list, places, nums, day } = useTripData();
+  const sel = useUI((s) => s.sel);
+  const hot = useUI((s) => s.hot);
+  const editingId = useUI((s) => s.editor?.item.id);
+  return (
+    <>
+      {list.map((it) => {
+        if (it.kind === "flight" || !it.placeId || it.id === editingId) return null;
+        const p = places.get(it.placeId);
+        if (!p) return null;
+        const isSel = sel === it.id;
+        const cls = "pin" + (p.approx ? " approx" : "") + (isSel ? " sel" : "") + (hot === it.id ? " hot" : "");
+        return (
+          <AdvancedMarker
+            key={it.id}
+            position={{ lat: p.lat, lng: p.lng }}
+            title={it.title || p.name}
+            zIndex={isSel ? 1000 : hot === it.id ? 900 : nums[it.id]}
+            anchorLeft="-50%"
+            anchorTop="-50%"
+            onClick={() => useUI.getState().select(it.id, "map")}
+            onMouseEnter={() => useUI.getState().setHot(it.id)}
+            onMouseLeave={() => useUI.getState().setHot(null)}
+          >
+            <div className={cls + (it.kind === "hotel" ? " hotel" : "")} style={{ ["--c" as string]: day(it.day).c }}>
+              {it.kind === "hotel" ? <Icon name="bed" className="" /> : nums[it.id]}
+            </div>
+          </AdvancedMarker>
+        );
+      })}
+    </>
+  );
+}
+
+/* ---------- opciones de actividades y sitios guardados sin asignar ---------- */
+function SavedPins() {
+  const { trip, list, places, uses, day } = useTripData();
+  const hot = useUI((s) => s.hot);
+  const sel = useUI((s) => s.sel);
+  const candId = useUI((s) => s.candidate?.savedId);
+  const editor = useUI((s) => s.editor);
+
+  // Opciones visibles: las de actividades sin decidir, la seleccionada/resaltada y la que se edita.
+  const optionPins: { key: string; itemId: string; day: string; letter: string; p: (typeof trip.places)[number] }[] = [];
+  for (const it0 of list) {
+    const it = editor?.item.id === it0.id ? editor.item : it0;
+    if (it.kind === "flight" || !it.options.length) continue;
+    const show = !it.placeId || sel === it.id || hot === it.id || editor?.item.id === it.id;
+    if (!show) continue;
+    it.options.forEach((pid, i) => {
+      const p = places.get(pid);
+      if (p && pid !== it.placeId) optionPins.push({ key: it.id + ":" + pid, itemId: it.id, day: it.day, letter: optionLetter(i), p });
+    });
+  }
+  if (editor && !list.some((x) => x.id === editor.item.id))
+    editor.item.options.forEach((pid, i) => {
+      const p = places.get(pid);
+      if (p && pid !== editor.item.placeId) optionPins.push({ key: "new:" + pid, itemId: editor.item.id, day: editor.item.day, letter: optionLetter(i), p });
+    });
+  const shownAsOption = new Set(optionPins.map((o) => o.p.id));
+
+  return (
+    <>
+      {optionPins.map((o) => {
+        const isHot = hot === o.itemId || hot === "place:" + o.p.id;
+        return (
+          <AdvancedMarker
+            key={o.key}
+            position={{ lat: o.p.lat, lng: o.p.lng }}
+            title={`Opción ${o.letter}: ${o.p.name}`}
+            zIndex={isHot ? 850 : 5}
+            anchorLeft="-50%"
+            anchorTop="-50%"
+            onClick={() => {
+              const ui = useUI.getState();
+              if (!ui.editor) ui.select(o.itemId, "map");
+              ui.setCandidate(savedToCandidate(o.p));
+            }}
+            onMouseEnter={() => useUI.getState().setHot(o.itemId)}
+            onMouseLeave={() => useUI.getState().setHot(null)}
+          >
+            <div className={"pin option" + (isHot ? " hot" : "")} style={{ ["--c" as string]: day(o.day).c }}>
+              {o.letter}
+            </div>
+          </AdvancedMarker>
+        );
+      })}
+      {trip.places.map((p) => {
+        const chosenSomewhere = (uses.get(p.id) || []).some((u) => u.chosen);
+        if (chosenSomewhere || shownAsOption.has(p.id) || p.id === editor?.item.placeId || p.id === candId) return null;
+        const isHot = hot === "place:" + p.id;
+        return (
+          <AdvancedMarker
+            key={p.id}
+            position={{ lat: p.lat, lng: p.lng }}
+            title={`${p.name} · guardado`}
+            zIndex={isHot ? 800 : 1}
+            anchorLeft="-50%"
+            anchorTop="-50%"
+            onClick={() => useUI.getState().setCandidate(savedToCandidate(p))}
+            onMouseEnter={() => useUI.getState().setHot("place:" + p.id)}
+            onMouseLeave={() => useUI.getState().setHot(null)}
+          >
+            <div className={"pin saved" + (isHot ? " hot" : "")}>
+              <Icon name="bookmark" className="" />
+            </div>
+          </AdvancedMarker>
+        );
+      })}
+    </>
+  );
+}
+
+/* ---------- pin del lugar que se está editando (arrastrable si no viene de Google) ---------- */
+function DraftMarker() {
+  const editor = useUI((s) => s.editor);
+  const data = useTripData();
+  const p = editor?.item.placeId ? data.places.get(editor.item.placeId) : undefined;
+  if (!editor || !p) return null;
+  const pos = editor.moved ?? { lat: p.lat, lng: p.lng };
+  const day = data.day(editor.item.day);
+  return (
+    <AdvancedMarker
+      position={pos}
+      draggable={!p.googlePlaceId}
+      title={p.googlePlaceId ? p.name : "Arrastra para ajustar"}
+      zIndex={3000}
+      anchorLeft="-50%"
+      anchorTop="-50%"
+      onDragEnd={(e) => e.latLng && useUI.getState().moveDraft({ lat: e.latLng.lat(), lng: e.latLng.lng() })}
+    >
+      <div className="pin draft" style={{ ["--c" as string]: day.c }}>
+        <Icon name="pin" className="" />
+      </div>
+    </AdvancedMarker>
+  );
+}
+
+/* ---------- tarjeta del lugar elegido ---------- */
+function CandidateInfo() {
+  const c = useUI((s) => s.candidate);
+  const fetchPlace = useFetchPlace();
+  const [details, setDetails] = useState<Candidate | null>(null);
+
+  // Para sitios guardados de Google, la dirección se pide al abrir (no se guarda).
+  useEffect(() => {
+    setDetails(null);
+    if (c?.googlePlaceId && !c.address) {
+      let live = true;
+      fetchPlace(c.googlePlaceId).then((d) => live && setDetails(d), () => {});
+      return () => {
+        live = false;
+      };
+    }
+  }, [c, fetchPlace]);
+
+  if (!c) return null;
+  return (
+    <>
+      <AdvancedMarker position={c} zIndex={2000} anchorLeft="-50%" anchorTop="-50%">
+        <div className="pin cand">
+          <Icon name="pin" className="" />
+        </div>
+      </AdvancedMarker>
+      <InfoWindow position={c} pixelOffset={[0, -18]} onCloseClick={() => useUI.getState().setCandidate(null)} headerDisabled>
+        <CandidateCard c={c} address={c.address || details?.address} mapsUrl={c.mapsUrl || details?.mapsUrl} />
+      </InfoWindow>
+    </>
+  );
+}
+
+function CandidateCard({ c, address, mapsUrl }: { c: Candidate; address?: string; mapsUrl?: string }) {
+  const act = useTripActions();
+  const saved = act.findSaved(c);
+  const { uses, days, day } = useTripData();
+  const used = saved ? uses.get(saved.id) || [] : [];
+  const editing = useUI((s) => s.editor);
+  const pid = () => saved?.id ?? act.saveCandidate(c);
+  return (
+    <div className="candcard">
+      <b>{saved?.name || c.name}</b>
+      <span className="sub">{[CATS[saved?.cat || c.cat], address, c.approx ? "ubicación aproximada" : ""].filter(Boolean).join(" · ")}</span>
+      {used.length ? (
+        <span className="sub">
+          {used
+            .map(({ it, chosen, letter }) => `${chosen ? "" : `Opción ${letter} · `}${it.title || "Actividad"} (${day(it.day).dow} ${day(it.day).n}${it.time ? " " + it.time : ""})`)
+            .join(" · ")}
+        </span>
+      ) : null}
+      {used
+        .filter((u) => !u.chosen)
+        .map(({ it }) => (
+          <button key={it.id} type="button" className="btn small primary" onClick={() => act.chooseOption(it.id, saved!.id)}>
+            Elegir para «{it.title || "la actividad"}»
+          </button>
+        ))}
+      {editing && editing.item.kind === "hotel" ? (
+        <div className="row2">
+          <button
+            type="button"
+            className="btn small primary"
+            onClick={() => {
+              const id = pid();
+              const ed = useUI.getState().editor;
+              if (ed) useUI.getState().patchEditor({ placeId: id, ...(ed.item.title ? {} : { title: saved?.name || c.name }) });
+              useUI.getState().setCandidate(null);
+            }}
+          >
+            Usar este sitio para el hotel
+          </button>
+        </div>
+      ) : editing && editing.item.kind === "act" ? (
+        <div className="row2">
+          <button
+            type="button"
+            className="btn small"
+            onClick={() => {
+              const id = pid();
+              const ed = useUI.getState().editor;
+              if (ed) useUI.getState().patchEditor({ options: [...ed.item.options.filter((x) => x !== id), id] });
+              useUI.getState().setCandidate(null);
+            }}
+          >
+            Agregar como opción a la actividad
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="row2">
+            {saved || c.savedId ? (
+              <span className="sub">✓ En tus sitios guardados</span>
+            ) : (
+              <button type="button" className="btn small" onClick={() => useUI.getState().setCandidate({ ...c, savedId: act.saveCandidate(c) })}>
+                Guardar sitio
+              </button>
+            )}
+            <select aria-label="Agregar al itinerario" value="" onChange={(e) => e.target.value && act.planCandidate(c, e.target.value)}>
+              <option value="">Nueva actividad el…</option>
+              {days.map((d) => (
+                <option key={d.d} value={d.d}>
+                  {d.dow} {d.n}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="row2">
+            <OptionTarget
+              placeId={saved?.id}
+              onPick={(itemId) => {
+                const id = pid();
+                act.addOption(itemId, id);
+                useUI.getState().setCandidate({ ...c, savedId: id });
+              }}
+            />
+          </div>
+        </>
+      )}
+      <a href={mapsUrl || mapsLink({ ...c, name: saved?.name || c.name })} target="_blank" rel="noopener noreferrer">
+        Ver en Google Maps
+      </a>
+    </div>
+  );
+}
+
+/* ---------- controles sobre el mapa ---------- */
+function MapSearch() {
+  const act = useTripActions();
+  return (
+    <PlaceSearch
+      chips
+      onPick={(c) => {
+        const ui = useUI.getState();
+        const ed = ui.editor;
+        if (ed && ed.item.kind !== "flight") {
+          const id = act.saveCandidate(c);
+          ui.patchEditor({ placeId: id, ...(ed.item.title ? {} : { title: c.name }) });
+        } else ui.setCandidate({ ...c, savedId: act.findSaved(c)?.id ?? c.savedId });
+        ui.focus({ kind: "point", lat: c.lat, lng: c.lng, zoom: 15 });
+      }}
+    />
+  );
+}
+
+function ViewToggle() {
+  const view = useUI((s) => s.view);
+  return (
+    <div className="seg" role="group" aria-label="Vista del mapa">
+      <button type="button" aria-pressed={view === "isla"} onClick={() => useUI.getState().setView("isla")}>
+        La isla
+      </button>
+      <button type="button" aria-pressed={view === "ruta"} onClick={() => useUI.getState().setView("ruta")}>
+        Los vuelos
+      </button>
+    </div>
+  );
+}
+
+function PickBar() {
+  const pick = useUI((s) => s.pick);
+  if (!pick) return null;
+  return (
+    <div className="overlay ov-pick">
+      <span>Toca el mapa para ubicar «{pick.label}»</span>
+      <button type="button" onClick={() => useUI.getState().stopPick()}>
+        Cancelar
+      </button>
+    </div>
+  );
+}
