@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AIR, airport, CATS, isDay, itemDays, KIND_LABEL, MAX_TRIP_DAYS, newItem, nightsOf, spanOf } from "../../shared/trip";
+import { addDays, AIR, airport, CATS, dayDiff, isDay, itemDays, KIND_LABEL, MAX_TRIP_DAYS, newItem, nightsOf, spanOf } from "../../shared/trip";
 import { CAT_KEYS, ITEM_KINDS, type AirportCode, type Item, type ItemKind } from "../../shared/types";
 import { isTime, num, safeUrl } from "../../shared/util";
 import { useTripActions } from "../api/actions";
@@ -11,13 +11,25 @@ import { Icon, KIND_ICON } from "./icons";
 import { PlaceSearch } from "./PlaceSearch";
 
 /** Campo de fecha con el calendario del navegador; se abre al tocar cualquier parte del campo. */
-function DateInput({ id, value, onChange, inputRef }: { id: string; value: string; onChange: (v: string) => void; inputRef?: React.Ref<HTMLInputElement> }) {
+function DateInput({
+  id,
+  value,
+  onChange,
+  inputRef,
+  min = "2000-01-01",
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  inputRef?: React.Ref<HTMLInputElement>;
+  min?: string;
+}) {
   return (
     <input
       ref={inputRef}
       type="date"
       id={id}
-      min="2000-01-01"
+      min={min}
       max="2100-12-31"
       required
       value={value}
@@ -59,6 +71,10 @@ function EditorForm() {
   const dateRef = useRef<HTMLInputElement>(null);
   const endDateRef = useRef<HTMLInputElement>(null);
   const nights = nightsOf(draft);
+  /** Actividad de varios días: tiene día final. Por defecto dura un solo día (solo horas). */
+  const [multiOn, setMultiOn] = useState(!!draft.endDay);
+  const multi = ac && multiOn;
+  const actDays = multi && isDay(draft.day) && isDay(draft.endDay) ? dayDiff(draft.day, draft.endDay) + 1 : 0;
   const day = data.day(draft.day);
   const opts = optionsOf(draft, data.places);
   const addOpt = (pid: string) => set({ options: [...draft.options.filter((x) => x !== pid), pid] });
@@ -81,6 +97,7 @@ function EditorForm() {
     const base = newItem(k, isDay(draft.day) ? draft.day : data.days[0].d, draft.id, draft.ts);
     setDateErr("");
     setTitleHint(false);
+    setMultiOn(false);
     set({
       ...base,
       title: k === "flight" ? "" : draft.title,
@@ -122,10 +139,18 @@ function EditorForm() {
             : tooLong()
               ? longMsg
               : "";
+    else if (multi)
+      err = !isDay(draft.endDay)
+        ? "Elige el día en que termina la actividad."
+        : draft.endDay <= draft.day
+          ? "Si dura varios días, tiene que terminar al menos un día después de empezar."
+          : tooLong()
+            ? longMsg
+            : "";
     setDateErr(err);
     if (err) {
       if (!isDay(draft.day)) dateRef.current?.focus();
-      else if (ht) endDateRef.current?.focus();
+      else if (ht || multi) endDateRef.current?.focus();
       return;
     }
     if (ac && !title) {
@@ -146,7 +171,7 @@ function EditorForm() {
       ...draft,
       title: fl ? "Vuelo a " + (airport(draft.to)?.city ?? draft.to) : ht ? title || "Hotel" : title,
       cat: ht ? "hotel" : draft.cat,
-      endDay: ht ? draft.endDay : "",
+      endDay: ht || multi ? draft.endDay : "",
       time: isTime(draft.time) ? draft.time : "",
       end: isTime(draft.end) ? draft.end : "",
       cost: draft.cost && draft.cost > 0 ? Math.round(draft.cost) : null,
@@ -157,6 +182,24 @@ function EditorForm() {
     ui.closeEditor();
     ui.select(it.id, "list");
   };
+
+  /** Día de la actividad entre los días del viaje. Si dura varios días, el final se corre con el inicio. */
+  const daySelect = (
+    <select
+      id="ed-day"
+      value={draft.day}
+      onChange={(e) => {
+        const v = e.target.value;
+        setDates({ day: v, ...(multi && isDay(draft.day) && isDay(draft.endDay) ? { endDay: addDays(draft.endDay, dayDiff(draft.day, v)) } : {}) });
+      }}
+    >
+      {data.days.map((d) => (
+        <option key={d.d} value={d.d}>
+          {d.dow} {d.n} de {d.month}
+        </option>
+      ))}
+    </select>
+  );
 
   const remove = () => {
     if (!armed) return setArmed(true);
@@ -255,21 +298,40 @@ function EditorForm() {
               </div>
             </div>
           </>
+        ) : multi ? (
+          <>
+            <div className="grid2">
+              <div className="f">
+                <label htmlFor="ed-day">Empieza</label>
+                {daySelect}
+              </div>
+              <div className="f">
+                <label htmlFor="ed-time">Hora</label>
+                <input type="time" id="ed-time" value={draft.time} onChange={(e) => set({ time: e.target.value })} />
+              </div>
+            </div>
+            <div className="grid2">
+              <div className="f">
+                <label htmlFor="ed-endday">Termina</label>
+                <DateInput
+                  id="ed-endday"
+                  inputRef={endDateRef}
+                  min={isDay(draft.day) ? addDays(draft.day, 1) : undefined}
+                  value={draft.endDay}
+                  onChange={(v) => setDates({ endDay: v })}
+                />
+              </div>
+              <div className="f">
+                <label htmlFor="ed-end">Hora</label>
+                <input type="time" id="ed-end" value={draft.end} onChange={(e) => set({ end: e.target.value })} />
+              </div>
+            </div>
+          </>
         ) : (
           <div className="grid3">
             <div className="f">
               <label htmlFor="ed-day">{fl ? "Fecha" : "Día"}</label>
-              {fl ? (
-                <DateInput id="ed-day" inputRef={dateRef} value={draft.day} onChange={(v) => setDates({ day: v })} />
-              ) : (
-                <select id="ed-day" value={draft.day} onChange={(e) => set({ day: e.target.value })}>
-                  {data.days.map((d) => (
-                    <option key={d.d} value={d.d}>
-                      {d.dow} {d.n} de {d.month}
-                    </option>
-                  ))}
-                </select>
-              )}
+              {fl ? <DateInput id="ed-day" inputRef={dateRef} value={draft.day} onChange={(v) => setDates({ day: v })} /> : daySelect}
             </div>
             <div className="f">
               <label htmlFor="ed-time">{fl ? "Sale" : "Hora"}</label>
@@ -281,6 +343,19 @@ function EditorForm() {
             </div>
           </div>
         )}
+        {ac ? (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={multi}
+              onChange={(e) => {
+                setMultiOn(e.target.checked);
+                setDates({ endDay: e.target.checked ? addDays(isDay(draft.day) ? draft.day : data.days[0].d, 1) : "" });
+              }}
+            />
+            Dura varios días
+          </label>
+        ) : null}
         {dateErr ? (
           <p className="hint err" role="alert">
             {dateErr}
@@ -291,6 +366,8 @@ function EditorForm() {
           <p className="hint">
             {nights} {nights === 1 ? "noche" : "noches"}
           </p>
+        ) : actDays > 1 ? (
+          <p className="hint">{actDays} días</p>
         ) : null}
         {fl ? (
           <div className="f">

@@ -45,7 +45,7 @@ export interface Item {
   from: string;
   to: string;
   ts: number;
-  /** Hotel: fecha de salida (check-out). Vacío para vuelos y actividades. */
+  /** Hotel: fecha de salida (check-out). Actividad: último día si dura varios días (vacío = un solo día). Vacío para vuelos. */
   endDay: string;
 }
 

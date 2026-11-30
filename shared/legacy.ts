@@ -61,7 +61,7 @@ export function normalizeBackup(raw: unknown, now = Date.now()): Trip {
     const day = str(it.day, 10);
     if (!isDay(day)) continue;
     const kind = it.kind === "flight" || it.kind === "hotel" ? it.kind : "act";
-    const endDay = kind === "hotel" && isDay(it.endDay) && it.endDay > day ? it.endDay : "";
+    const endDay = kind !== "flight" && isDay(it.endDay) && it.endDay > day ? it.endDay : "";
     if (kind === "hotel" && !endDay) continue;
     let placeId: string | null = typeof it.placeId === "string" && places.some((p) => p.id === it.placeId) ? (it.placeId as string) : null;
     if (!placeId && it.place && typeof it.place === "object") {

@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { airport, buildDays, dayInfo, isDay, type DayInfo } from "../../shared/trip";
+import { airport, buildDays, continuesOn, dayInfo, isDay, type DayInfo } from "../../shared/trip";
 import type { Item, Place, Trip } from "../../shared/types";
 import { boundsOf } from "../lib/geo";
 import { numbering, placeMap, sorted, usage, type Use } from "../lib/itinerary";
@@ -40,7 +40,7 @@ export function useTripData(): TripData {
 /** Encadra en el mapa lo de un día: sus sitios, o sus aeropuertos, o la vista general. */
 export function focusDay(data: TripData, day: string) {
   const ui = useUI.getState();
-  const todays = data.list.filter((it) => it.day === day);
+  const todays = data.list.filter((it) => it.day === day || continuesOn(it, day));
   let pts = todays.flatMap((it) => {
     const p = it.kind !== "flight" && it.placeId ? data.places.get(it.placeId) : null;
     return p ? [{ lat: p.lat, lng: p.lng }] : [];

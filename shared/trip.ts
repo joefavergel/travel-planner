@@ -179,6 +179,9 @@ export function newItem(kind: ItemKind, day: string, id: string, ts: number): It
   return blankItem({ id, day, ts });
 }
 
+/** ¿Una actividad de varios días sigue (o termina) ese día, sin ser el primero? */
+export const continuesOn = (it: Pick<Item, "kind" | "day" | "endDay">, day: string) => it.kind === "act" && isDay(it.endDay) && it.day < day && day <= it.endDay;
+
 /** Noches de una estadía en hotel (0 si faltan fechas). */
 export const nightsOf = (h: Pick<Item, "day" | "endDay">) => (isDay(h.day) && isDay(h.endDay) ? Math.max(0, dayDiff(h.day, h.endDay)) : 0);
 

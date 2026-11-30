@@ -124,8 +124,9 @@ export function createApp({ db, tripCode = "", sessionSecret = "dev-secret" }: A
     const body = ItemIn.safeParse(await c.req.json().catch(() => null));
     if (!iid.success || !body.success) return c.json({ error: "Actividad inválida", issues: body.error?.issues }, 400);
     const it: Item = { ...body.data, id: iid.data };
-    if (it.kind !== "hotel") it.endDay = "";
-    else if (!it.endDay || it.endDay <= it.day) return c.json({ error: "La salida del hotel tiene que ser después de la llegada" }, 400);
+    if (it.kind === "flight") it.endDay = "";
+    else if (it.kind === "hotel" && (!it.endDay || it.endDay <= it.day)) return c.json({ error: "La salida del hotel tiene que ser después de la llegada" }, 400);
+    else if (it.kind === "act" && it.endDay && it.endDay <= it.day) return c.json({ error: "Una actividad de varios días tiene que terminar después del día en que empieza" }, 400);
     const trip = repo.getTrip(db);
     const known = new Set(trip.places.map((p) => p.id));
     if ([it.placeId, ...it.options].some((p) => p && !known.has(p))) return c.json({ error: "El sitio no existe" }, 400);

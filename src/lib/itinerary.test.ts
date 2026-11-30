@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FLIGHTS, blankItem, buildDays, isDay, newItem, nightsOf, rangeLabel } from "../../shared/trip";
+import { DEFAULT_FLIGHTS, blankItem, buildDays, continuesOn, isDay, newItem, nightsOf, rangeLabel } from "../../shared/trip";
 import type { Place, Trip } from "../../shared/types";
 import { fmtDur } from "../../shared/util";
 import { catFromTypes } from "./geo";
@@ -110,6 +110,18 @@ describe("itinerario", () => {
     const list = sorted(trip.items);
     expect(facts(trip, new Date(2026, 10, 9)).find((f) => f[2].includes("actividad"))).toEqual(["", "0", " actividades"]);
     expect(numbering(list, placeMap(trip.places))).toEqual({});
+  });
+
+  it("actividades de varios días: por defecto un solo día, siguen hasta el día final", () => {
+    const a = newItem("act", "2026-12-06", "a", 1);
+    expect(a.endDay).toBe("");
+    expect(continuesOn(a, "2026-12-07")).toBe(false);
+    const tour = { ...a, endDay: "2026-12-08" };
+    expect(continuesOn(tour, "2026-12-06")).toBe(false);
+    expect(continuesOn(tour, "2026-12-07")).toBe(true);
+    expect(continuesOn(tour, "2026-12-08")).toBe(true);
+    expect(continuesOn(tour, "2026-12-09")).toBe(false);
+    expect(buildDays([tour]).map((d) => d.d)).toEqual(["2026-12-06", "2026-12-07", "2026-12-08"]);
   });
 
   it("valida fechas reales", () => {

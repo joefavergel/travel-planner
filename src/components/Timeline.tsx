@@ -1,6 +1,6 @@
 import { useDroppable } from "@dnd-kit/core";
 import { useEffect, useRef, useState } from "react";
-import { CATS, KIND_LABEL, newItem, nightsOf, type DayInfo } from "../../shared/trip";
+import { CATS, continuesOn, dayDiff, isDay, KIND_LABEL, newItem, nightsOf, type DayInfo } from "../../shared/trip";
 import { ITEM_KINDS, type Item, type ItemKind } from "../../shared/types";
 import { fmtDur, isTime, money, newId, safeUrl } from "../../shared/util";
 import { focusItem, useTripData } from "../api/derived";
@@ -44,21 +44,31 @@ export function Timeline({ scrollRef }: { scrollRef: React.RefObject<HTMLDivElem
   );
 }
 
-/** Una fila del día. Los hoteles aparecen dos veces: al llegar (check-in) y al salir (check-out). */
+/**
+ * Una fila del día. Los hoteles aparecen dos veces: al llegar (check-in) y al salir (check-out).
+ * Las actividades de varios días aparecen completas el día que empiezan y como continuación los demás.
+ */
 interface Entry {
   it: Item;
   out?: boolean;
+  /** Día en que se muestra la continuación de una actividad de varios días. */
+  cont?: string;
 }
 
-/** Filas de un día en orden de hora; la salida de un hotel se ordena por su hora de check-out. */
+/**
+ * Filas de un día en orden de hora; la salida de un hotel se ordena por su hora de check-out.
+ * La continuación de una actividad va al principio, salvo el último día, que va por su hora final.
+ */
 function dayRows(list: Item[], day: string): Entry[] {
   const key = (e: Entry) => {
+    if (e.cont) return e.cont === e.it.endDay && isTime(e.it.end) ? e.it.end : "00:00";
     const t = e.out ? e.it.end : e.it.time;
     return isTime(t) ? t : "99:99";
   };
   const rows: Entry[] = [
     ...list.filter((it) => it.day === day).map((it) => ({ it })),
     ...list.filter((it) => it.kind === "hotel" && it.endDay === day).map((it) => ({ it, out: true })),
+    ...list.filter((it) => continuesOn(it, day)).map((it) => ({ it, cont: day })),
   ];
   return rows.sort((a, b) => key(a).localeCompare(key(b)));
 }
@@ -133,11 +143,13 @@ function DaySection({ d, rows }: { d: DayInfo; rows: Entry[] }) {
       </header>
       <div className="rows">
         {rows.length ? (
-          rows.map(({ it, out }) =>
+          rows.map(({ it, out, cont }) =>
             it.kind === "flight" ? (
               <FlightRow key={it.id} it={it} list={data.list} />
             ) : it.kind === "hotel" ? (
               <HotelRow key={it.id + (out ? ":out" : ":in")} it={it} out={out} />
+            ) : cont ? (
+              <ActivityContRow key={it.id + ":cont"} it={it} day={cont} />
             ) : (
               <ActivityRow key={it.id} it={it} />
             ),
@@ -305,11 +317,12 @@ function ActivityRow({ it }: { it: Item }) {
   const { props } = useRowProps(it);
   const p = it.placeId ? data.places.get(it.placeId) : undefined;
   const opts = optionsOf(it, data.places);
+  const last = isDay(it.endDay) ? data.day(it.endDay) : null;
   return (
     <article {...props} className={"row act" + props.className}>
       <div className="t">
         {isTime(it.time) ? it.time : "—"}
-        {isTime(it.end) ? <small>a {it.end}</small> : null}
+        {last ? <small>{dayDiff(it.day, it.endDay) + 1} días</small> : isTime(it.end) ? <small>a {it.end}</small> : null}
       </div>
       {p ? (
         <div className={"badge" + (p.approx ? " approx" : "")}>{data.nums[it.id]}</div>
@@ -324,6 +337,12 @@ function ActivityRow({ it }: { it: Item }) {
       )}
       <div className="body">
         <h3>{it.title || "Sin título"}</h3>
+        {last ? (
+          <p className="where">
+            Hasta el {last.long} {last.n}
+            {isTime(it.end) ? " a las " + it.end : ""}
+          </p>
+        ) : null}
         {p ? (
           <p className="where">
             <Icon name="pin" className="" />
@@ -359,6 +378,36 @@ function ActivityRow({ it }: { it: Item }) {
         ) : null}
         <Chips it={it} />
         {it.notes ? <p className="notes">{it.notes}</p> : null}
+      </div>
+      <EditButton it={it} />
+    </article>
+  );
+}
+
+/** Continuación de una actividad de varios días (del segundo día al último). */
+function ActivityContRow({ it, day }: { it: Item; day: string }) {
+  const data = useTripData();
+  const { props } = useRowProps(it);
+  const p = it.placeId ? data.places.get(it.placeId) : undefined;
+  const isLast = day === it.endDay;
+  const start = data.day(it.day);
+  const last = data.day(it.endDay);
+  return (
+    <article {...props} className={"row act cont" + props.className}>
+      <div className="t">{isLast && isTime(it.end) ? it.end : "—"}</div>
+      <div className="badge noplace">{p ? data.nums[it.id] : "·"}</div>
+      <div className="body">
+        <h3>
+          <span className="phase">
+            {isLast ? "Termina" : `Día ${dayDiff(it.day, day) + 1} de ${dayDiff(it.day, it.endDay) + 1}`}
+          </span>{" "}
+          {it.title || "Sin título"}
+        </h3>
+        <p className="where">
+          {isLast
+            ? `${isTime(it.end) ? "Termina a las " + it.end : "Último día"} · empezó el ${start.long} ${start.n}`
+            : `Empezó el ${start.long} ${start.n} · termina el ${last.long} ${last.n}`}
+        </p>
       </div>
       <EditButton it={it} />
     </article>

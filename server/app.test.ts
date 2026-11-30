@@ -73,9 +73,15 @@ describe("API del viaje", () => {
     expect((await app.request("/api/items/hot2", json({ ...hotel, endDay: "" }))).status).toBe(400);
     // Una salida demasiado lejos alarga el viaje más de la cuenta.
     expect((await app.request("/api/items/hot2", json({ ...hotel, endDay: "2027-06-01" }))).status).toBe(400);
-    // Las actividades no guardan fecha de salida.
-    const r = await app.request("/api/items/a1", json({ day: "2026-12-06", title: "Playa", endDay: "2026-12-07" }));
-    expect((await r.json()).endDay).toBe("");
+    // Las actividades pueden durar varios días; por defecto duran uno solo.
+    const r = await app.request("/api/items/a1", json({ day: "2026-12-06", title: "Tour", endDay: "2026-12-07" }));
+    expect((await r.json()).endDay).toBe("2026-12-07");
+    const r1 = await app.request("/api/items/a2", json({ day: "2026-12-06", title: "Playa" }));
+    expect((await r1.json()).endDay).toBe("");
+    expect((await app.request("/api/items/a3", json({ day: "2026-12-06", title: "x", endDay: "2026-12-06" }))).status).toBe(400);
+    // Los vuelos no guardan fecha final.
+    const f = await app.request("/api/items/vuelo-1", json({ kind: "flight", day: "2026-12-04", from: "BGA", to: "BOG", endDay: "2026-12-05" }));
+    expect((await f.json()).endDay).toBe("");
   });
 
   it("permite cambiar la fecha y la ruta de un vuelo fuera de los días originales", async () => {
