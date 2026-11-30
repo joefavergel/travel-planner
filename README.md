@@ -1,61 +1,145 @@
-# San Andrés, los dos — itinerario
+# Travel Planner
 
-App web del itinerario del viaje (4 al 9 de diciembre de 2026). Nació de `san-andres-itinerario.html`, que se conserva como referencia.
+A free, open-source app for planning trips together: a day-by-day itinerary, a map of your saved places, and live sync across every traveler's devices.
 
-- **Mapa y buscador**: Google Maps (Maps JavaScript API + Places API (New)).
-  - El buscador usa autocompletado restringido a la isla y chips (Playas, Restaurantes…) que hacen una búsqueda por texto.
-  - Al tocar un punto de interés en el mapa de Google se abre la tarjeta propia de la app.
-- **Sitios guardados**:
-  - Todo lo que se busca se puede guardar.
-  - Desde la pestaña *Sitios guardados*, un sitio se arrastra a un día (en la barra de días) o se asigna con *Asignar a…*. Así se crea la actividad y se abre el editor para poner la hora.
-  - En el mapa, un sitio sin asignar aparece como pin hueco; uno asignado, como pin numerado con el color del día y la ruta punteada de ese día.
-- **Persistencia**: SQLite en un servidor Node pequeño (Hono + Drizzle), con sincronización en vivo (SSE) entre dispositivos.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
 
-## Puesta en marcha
+> [!NOTE]
+> **Early stage.** Travel Planner started as a single-page artifact for planning a couple's trip to San Andrés, Colombia (December 4–9, 2026), and grew into a full web app. It still carries that first trip's settings, and the interface is currently in Spanish only. See the [roadmap](#roadmap).
+
+## Table of contents
+
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Scripts](#scripts)
+- [Project structure](#project-structure)
+- [Deployment](#deployment)
+- [Google Maps Platform terms](#google-maps-platform-terms)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Features
+
+- **Map and search** powered by Google Maps (Maps JavaScript API + Places API (New)).
+  - Autocomplete restricted to the destination, plus quick-filter chips (Beaches, Restaurants…) that run a text search.
+  - Tapping a point of interest on the Google map opens the app's own place card.
+- **Saved places**
+  - Anything you search for can be saved.
+  - From the *Saved places* tab, drag a place onto a day in the day bar, or use *Assign to…*. This creates the activity and opens the editor so you can set the time.
+  - On the map, unassigned places show as hollow pins. Assigned ones show as numbered pins in the day's color, connected by that day's dotted route.
+- **Flights, hotels and activities**, including activities that span more than one day.
+- **Live sync** between devices over Server-Sent Events, with optimistic updates.
+- **Backups**: export the trip and import it again, including the format of the original HTML artifact.
+
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| Frontend | React 19, Vite, TanStack Query, Zustand, dnd-kit, `@vis.gl/react-google-maps` |
+| Backend | Node.js, Hono, Drizzle ORM, SQLite (`better-sqlite3`), Zod |
+| Tests | Vitest |
+
+## Getting started
+
+### Prerequisites
+
+- **Node.js 22.9 or newer**, needed for `--env-file-if-exists`.
+- A **Google Cloud** project with billing enabled, for Google Maps.
+
+### Installation
 
 ```bash
+git clone https://github.com/joefavergel/travel-planner.git
+cd travel-planner
 npm install
-cp .env.example .env   # completar las claves
-npm run dev            # API en :8787 + Vite en :5173 (redirige /api)
+cp .env.example .env   # fill in your keys
+npm run dev            # API on :8787 + Vite on :5173 (proxies /api)
 ```
 
-En Google Cloud:
-1. Habilitar **Maps JavaScript API** y **Places API (New)**.
-2. Crear una clave de API restringida por **referer HTTP** (tu dominio y `http://localhost:5173/*`) y limitada a esas dos APIs.
-3. Crear un **Map ID** (JavaScript, vectorial) en *Map Management* y ponerlo en `VITE_GOOGLE_MAP_ID`. Si falta, la app usa `DEMO_MAP_ID`.
+Then open <http://localhost:5173>.
 
-Si `TRIP_CODE` está vacío, la API no pide código. Déjalo vacío solo en desarrollo.
+### Google Cloud setup
+
+1. Enable the **Maps JavaScript API** and the **Places API (New)**.
+2. Create an API key restricted by **HTTP referrer** (your domain and `http://localhost:5173/*`) and limited to those two APIs.
+3. Create a **Map ID** (JavaScript, vector) under *Map Management* and set it as `VITE_GOOGLE_MAP_ID`. If it is missing, the app falls back to `DEMO_MAP_ID`.
+
+### Environment variables
+
+| Variable | Description |
+|---|---|
+| `VITE_GOOGLE_MAPS_API_KEY` | Google Maps API key (see above) |
+| `VITE_GOOGLE_MAP_ID` | Map ID, required for advanced markers |
+| `TRIP_CODE` | Shared code that protects the trip. If empty, the API asks for no code. Leave it empty only in development. |
+| `SESSION_SECRET` | Long random string used to sign sessions |
+| `DATABASE_PATH` | Path to the SQLite file (default `./data/trip.db`) |
+| `PORT` | API port (default `8787`) |
 
 ## Scripts
 
-| Script | Qué hace |
+| Script | What it does |
 |---|---|
-| `npm run dev` | Desarrollo (API + frontend) |
-| `npm test` | Pruebas: lógica del itinerario y API sobre SQLite en memoria |
-| `npm run build && npm start` | Producción: un solo proceso Node sirve `dist/` y `/api` |
-| `npm run db:generate` | Genera una migración después de cambiar `server/schema.ts` |
-| `npm run db:import -- respaldo.json` | Reemplaza el viaje con un respaldo (formato del HTML viejo o el nuevo) |
+| `npm run dev` | Development: API + frontend |
+| `npm test` | Tests: itinerary logic, and the API against an in-memory SQLite database |
+| `npm run typecheck` | Type-checks the frontend and the server |
+| `npm run build && npm start` | Production: a single Node process serves `dist/` and `/api` |
+| `npm run db:generate` | Generates a migration after changing `server/schema.ts` |
+| `npm run db:import -- backup.json` | Replaces the trip with a backup (old HTML format or the new one) |
 
-## Despliegue
-
-SQLite necesita disco persistente, así que la app no se puede alojar como sitio estático. Sirven Fly.io o Railway con un volumen montado en `data/`, o un VPS. Hay que definir `NODE_ENV=production`, `TRIP_CODE`, `SESSION_SECRET` y `DATABASE_PATH`.
-
-## Estructura
+## Project structure
 
 ```
-shared/      tipos, constantes del viaje, utilidades, conversión del respaldo antiguo
-server/      Hono (app.ts), esquema Drizzle, repo, SQLite + migraciones (drizzle/)
-src/lib/     lógica pura: orden, escalas, numeración, datos del encabezado, geo, Google Places
-src/api/     cliente HTTP, TanStack Query (optimista), SSE, acciones de alto nivel
-src/state/   estado de UI (Zustand): selección, hover, editor, candidato, cámara
+shared/          types, trip constants, utilities, legacy backup conversion
+server/          Hono (app.ts), Drizzle schema, repository, SQLite + migrations (drizzle/)
+src/lib/         pure logic: ordering, layovers, numbering, header data, geo, Google Places
+src/api/         HTTP client, TanStack Query (optimistic), SSE, high-level actions
+src/state/       UI state (Zustand): selection, hover, editor, candidate, camera
 src/components/  Header, Timeline, EditorDrawer, SavedPlaces, PlaceSearch, map/TripMap
 ```
 
-## Términos de Google (caché)
+## Deployment
 
-- `google_place_id` se guarda indefinidamente.
-- Las coordenadas son caché con `fetched_at` y se refrescan cada 30 días.
-- El nombre del sitio es una etiqueta propia y editable.
-- La dirección y los demás detalles de Places no se guardan; se piden al abrir la tarjeta del lugar.
+SQLite needs a persistent disk, so the app cannot be hosted as a static site. Fly.io or Railway with a volume mounted at `data/` work, as does a VPS. Set `NODE_ENV=production`, `TRIP_CODE`, `SESSION_SECRET` and `DATABASE_PATH`.
 
-Antes de publicar, confirma esto contra los [términos vigentes de Places](https://cloud.google.com/maps-platform/terms/maps-service-terms).
+## Google Maps Platform terms
+
+How the app caches Places data:
+
+- `google_place_id` is stored indefinitely.
+- Coordinates are cached with `fetched_at` and refreshed every 30 days.
+- The place name is the user's own editable label.
+- Addresses and other Places details are not stored. They are fetched when the place card opens.
+
+Before deploying publicly, check this against the [current Places terms](https://cloud.google.com/maps-platform/terms/maps-service-terms).
+
+## Roadmap
+
+- [ ] Support any trip and destination. Dates, airports and map bounds are currently hard-coded in `shared/trip.ts`.
+- [ ] English interface (currently Spanish only).
+- [ ] Free public web app.
+- [ ] iOS app.
+
+Ideas and feedback are welcome in [issues](https://github.com/joefavergel/travel-planner/issues).
+
+## Contributing
+
+Contributions of all sizes are welcome: bug reports, ideas, documentation and code.
+
+1. Open an [issue](https://github.com/joefavergel/travel-planner/issues) to report a bug or discuss a change before starting larger work.
+2. Fork the repository and create a branch from `master`.
+3. Make your changes and add tests where it makes sense.
+4. Make sure `npm test` and `npm run typecheck` pass.
+5. Open a pull request describing what changed and why.
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`…).
+
+Use your own Google Maps keys and never commit your `.env` file.
+
+## License
+
+Released under the [MIT License](LICENSE). © 2026 joefavergel
