@@ -110,6 +110,7 @@ function EditorForm() {
       phone: draft.phone,
       ref: draft.ref,
       cost: draft.cost,
+      spent: draft.spent,
       link: draft.link,
     });
   };
@@ -175,6 +176,7 @@ function EditorForm() {
       time: isTime(draft.time) ? draft.time : "",
       end: isTime(draft.end) ? draft.end : "",
       cost: draft.cost && draft.cost > 0 ? Math.round(draft.cost) : null,
+      spent: draft.spent != null && draft.spent >= 0 ? Math.round(draft.spent) : null,
       link,
       ts: draft.ts || Date.now(),
     };
@@ -525,7 +527,7 @@ function EditorForm() {
         </div>
         <div className="grid2">
           <div className="f">
-            <label htmlFor="ed-cost">Costo estimado (COP, los dos)</label>
+            <label htmlFor="ed-cost">Presupuesto (COP, los dos)</label>
             <input
               type="number"
               id="ed-cost"
@@ -537,9 +539,28 @@ function EditorForm() {
             />
           </div>
           <div className="f">
-            <label htmlFor="ed-link">Enlace</label>
-            <input type="url" id="ed-link" maxLength={500} placeholder="https://" value={draft.link} onChange={(e) => set({ link: e.target.value })} />
+            <label htmlFor="ed-spent">Gastado (COP)</label>
+            <input
+              type="number"
+              id="ed-spent"
+              min={0}
+              step={1000}
+              inputMode="numeric"
+              placeholder="Sin confirmar"
+              value={draft.spent ?? ""}
+              onChange={(e) => set({ spent: num(e.target.value) })}
+            />
           </div>
+        </div>
+        {draft.cost && draft.cost > 0 && draft.spent == null ? (
+          <button type="button" className="btn small confirmbtn" onClick={() => set({ spent: Math.round(draft.cost!) })}>
+            <Icon name="check" className="i" />
+            Confirmar el presupuesto como gasto
+          </button>
+        ) : null}
+        <div className="f">
+          <label htmlFor="ed-link">Enlace</label>
+          <input type="url" id="ed-link" maxLength={500} placeholder="https://" value={draft.link} onChange={(e) => set({ link: e.target.value })} />
         </div>
         <button type="submit" hidden />
       </form>

@@ -2,10 +2,11 @@ import { useDroppable } from "@dnd-kit/core";
 import { useEffect, useRef, useState } from "react";
 import { CATS, continuesOn, dayDiff, isDay, KIND_LABEL, newItem, nightsOf, type DayInfo } from "../../shared/trip";
 import { ITEM_KINDS, type Item, type ItemKind } from "../../shared/types";
-import { fmtDur, isTime, money, newId, safeUrl } from "../../shared/util";
+import { fmtDur, isTime, newId, safeUrl } from "../../shared/util";
 import { focusItem, useTripData } from "../api/derived";
 import { arrivesNextDay, flightInfo, layoverAfter, optionsOf } from "../lib/itinerary";
 import { useUI } from "../state/ui";
+import { MoneyChips } from "./Budget";
 import { Icon, KIND_ICON } from "./icons";
 import { savedToCandidate } from "./PlaceSearch";
 import { TransportMenu } from "./TransportMenu";
@@ -178,7 +179,7 @@ function useRowProps(it: Item) {
       "data-id": it.id,
       tabIndex: 0,
       onClick: (e: React.MouseEvent) => {
-        if ((e.target as HTMLElement).closest("a,button")) return;
+        if ((e.target as HTMLElement).closest("a,button,input,form")) return;
         choose();
       },
       onKeyDown: (e: React.KeyboardEvent) => {
@@ -204,7 +205,7 @@ function EditButton({ it }: { it: Item }) {
 function Chips({ it }: { it: Item }) {
   const out: React.ReactNode[] = [];
   if (it.kind === "act" && CATS[it.cat]) out.push(<span className="chip" key="c">{CATS[it.cat]}</span>);
-  if (it.cost) out.push(<span className="chip" key="$">{money(it.cost)}</span>);
+  if (it.cost || it.spent != null) out.push(<MoneyChips key="$" it={it} />);
   if (it.ref) out.push(<span className="chip" key="r">Reserva {it.ref}</span>);
   if (it.phone) out.push(<span className="chip" key="t">Tel. {it.phone}</span>);
   const u = safeUrl(it.link);

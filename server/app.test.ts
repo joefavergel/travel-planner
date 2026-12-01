@@ -150,6 +150,28 @@ describe("API del viaje", () => {
     expect(await bad({ rules: [] }, "2026-02-31")).toBe(400);
   });
 
+  it("guarda presupuesto y gasto, y el respaldo los conserva", async () => {
+    const app = setup();
+    const item = (id: string) => app.request("/api/trip").then((r) => r.json()).then((t) => t.items.find((i: { id: string }) => i.id === id));
+    await app.request("/api/items/tour", json({ day: "2026-12-06", title: "Tour", cost: 200000 }));
+    expect(await item("tour")).toMatchObject({ cost: 200000, spent: null });
+    // Confirmar el presupuesto como gasto, ajustado.
+    await app.request("/api/items/tour", json({ ...(await item("tour")), spent: 180000 }));
+    expect(await item("tour")).toMatchObject({ cost: 200000, spent: 180000 });
+    // Un gasto sin presupuesto, y un gasto de 0 también cuenta como confirmado.
+    await app.request("/api/items/vuelo-1", json({ ...(await item("vuelo-1")), spent: 0 }));
+    expect(await item("vuelo-1")).toMatchObject({ cost: null, spent: 0 });
+
+    const backup = await (await app.request("/api/backup")).json();
+    await app.request("/api/items/tour", json({ ...(await item("tour")), spent: null }));
+    expect((await item("tour")).spent).toBeNull();
+    await app.request("/api/backup/import", json(backup, "POST"));
+    expect(await item("tour")).toMatchObject({ cost: 200000, spent: 180000 });
+    expect((await item("vuelo-1")).spent).toBe(0);
+
+    expect((await app.request("/api/items/tour", json({ day: "2026-12-06", spent: -5 }))).status).toBe(400);
+  });
+
   it("calcula cada tramo una sola vez y guarda también cuando no hay ruta", async () => {
     const compute = vi.fn<ComputeRoute>(async (_a, b) => (b.lat > 12.6 ? null : { polyline: "abc", distanceM: 1200, durationS: 300 }));
     const app = setup("", compute);

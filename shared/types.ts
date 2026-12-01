@@ -39,7 +39,10 @@ export interface Item {
   notes: string;
   phone: string;
   ref: string;
+  /** Presupuesto (COP, los dos). */
   cost: number | null;
+  /** Gasto real confirmado (COP). null = todavía no se ha gastado. */
+  spent: number | null;
   link: string;
   airline: string;
   from: string;
