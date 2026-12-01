@@ -49,10 +49,31 @@ export interface Item {
   endDay: string;
 }
 
+/** Medios de transporte (los de la Routes API de Google). */
+export const TRAVEL_MODES = ["WALK", "DRIVE", "TWO_WHEELER", "BICYCLE", "TRANSIT"] as const;
+export type TravelMode = (typeof TRAVEL_MODES)[number];
+
+/** Transporte de un día. Sin `start`/`end` es el del día entero; con ellos, una franja que manda sobre el del día. */
+export interface TransportRule {
+  day: string;
+  start: string;
+  end: string;
+  mode: TravelMode;
+}
+
+/** Ruta de un tramo entre dos sitios, tal como la devuelve (y guarda) el servidor. */
+export interface RouteLeg {
+  /** Polilínea codificada de Google. */
+  polyline: string;
+  distanceM: number;
+  durationS: number;
+}
+
 export interface Trip {
   places: Place[];
   items: Item[];
   notes: string;
+  transport: TransportRule[];
 }
 
 /** Formato del respaldo del HTML original (san-andres-itinerario.html). */

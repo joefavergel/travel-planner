@@ -1,6 +1,5 @@
 import { useMapsLibrary } from "@vis.gl/react-google-maps";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SEARCH_BOX } from "../../shared/trip";
 import type { Place } from "../../shared/types";
 import { newId } from "../../shared/util";
 import type { Candidate } from "../state/ui";
@@ -58,6 +57,13 @@ export function useFetchPlace() {
   );
 }
 
+/** Dónde buscar: con `strict` solo da resultados dentro de la zona; sin él, solo les da prioridad. */
+export interface SearchArea {
+  bounds: google.maps.LatLngBoundsLiteral;
+  strict: boolean;
+}
+const within = (a: SearchArea) => (a.strict ? { locationRestriction: a.bounds } : { locationBias: a.bounds });
+
 export interface Suggestion {
   placeId: string;
   main: string;
@@ -65,12 +71,14 @@ export interface Suggestion {
   prediction: google.maps.places.PlacePrediction;
 }
 
-/** Autocompletado de Places (New) restringido a la isla, con token de sesión. */
-export function useAutocomplete(query: string) {
+/** Autocompletado de Places (New) en la zona dada, con token de sesión. */
+export function useAutocomplete(query: string, area: SearchArea) {
   const lib = useMapsLibrary("places");
   const token = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const [state, setState] = useState<{ q: string; status: "idle" | "busy" | "done" | "error"; items: Suggestion[] }>({ q: "", status: "idle", items: [] });
 
+  // La zona llega como objeto nuevo en cada render: el efecto depende de su texto.
+  const areaKey = JSON.stringify(area);
   useEffect(() => {
     const q = query.trim();
     if (!lib || q.length < 2) {
@@ -85,7 +93,7 @@ export function useAutocomplete(query: string) {
         const { suggestions } = await lib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
           input: q,
           sessionToken: token.current,
-          locationRestriction: SEARCH_BOX,
+          ...within(JSON.parse(areaKey) as SearchArea),
           language: "es",
           region: "co",
         });
@@ -103,7 +111,7 @@ export function useAutocomplete(query: string) {
       live = false;
       clearTimeout(t);
     };
-  }, [lib, query]);
+  }, [lib, query, areaKey]);
 
   /** Cierra la sesión de autocompletado pidiendo los detalles del lugar elegido. */
   const resolve = useCallback(async (s: Suggestion) => {
@@ -116,16 +124,16 @@ export function useAutocomplete(query: string) {
   return { ...state, ready: !!lib, resolve };
 }
 
-/** Búsqueda por texto (chips: «playas», «restaurantes»…) dentro de la isla. */
+/** Búsqueda por texto (chips: «playas», «restaurantes»…) en la zona dada. */
 export function useTextSearch() {
   const lib = useMapsLibrary("places");
   return useCallback(
-    async (textQuery: string): Promise<Candidate[]> => {
+    async (textQuery: string, area: SearchArea): Promise<Candidate[]> => {
       if (!lib) return [];
       const { places } = await lib.Place.searchByText({
         textQuery,
         fields: FIELDS,
-        locationRestriction: SEARCH_BOX,
+        ...within(area),
         language: "es",
         region: "co",
         maxResultCount: 12,

@@ -59,6 +59,7 @@ h1 em{font-style:normal;color:var(--accent)}
 .daynav b{font:800 18px/1 var(--display);font-variant-numeric:tabular-nums}
 .daynav i{font-style:normal;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
 .daynav button:hover{border-color:var(--day)}
+.daynav button.on{border:2px solid var(--day);background:color-mix(in srgb,var(--day) 16%,var(--surface))}
 
 .scroll{flex:1;min-height:0;overflow-y:auto;padding-bottom:24px;scroll-behavior:smooth}
 .day{--day:#888;padding:0 20px}
@@ -177,6 +178,9 @@ input[type=date]{cursor:pointer;min-width:0}
 .res.act b{color:var(--accent)}
 .resmsg{margin:6px 8px;font-size:13px;color:var(--muted)}
 .seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;margin-left:auto}
+.dayfilter{--day:var(--ink);width:auto;margin-left:auto;padding:9px 10px;border-radius:12px;box-shadow:var(--shadow);font-weight:600;font-size:13.5px}
+.dayfilter.on{border:2px solid var(--day);color:var(--day)}
+.dayfilter+.seg{margin-left:0}
 .seg button{border:0;background:transparent;padding:10px 12px;font-weight:600;font-size:13.5px;white-space:nowrap}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button:hover{background:var(--paper)}
@@ -209,6 +213,8 @@ input[type=date]{cursor:pointer;min-width:0}
   .head{padding:12px 16px 10px}
   .day{padding:0 16px}
   .seg button{padding:10px 9px}
+  .ov-top{flex-wrap:wrap}
+  .ov-top .search{flex-basis:100%;max-width:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;scroll-behavior:auto !important}}
 
@@ -313,7 +319,7 @@ input[type=date]{cursor:pointer;min-width:0}
 /* agregar: vuelo, hotel o actividad */
 .addwrap{position:relative}
 /* el encabezado del día es sticky (contexto de apilamiento propio): con el menú abierto debe quedar sobre el del día siguiente */
-.day>header:has(.addmenu){z-index:30}
+.day>header:has(.addmenu),.day>header:has(.tmenu){z-index:30}
 .addmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:240px;display:grid;gap:2px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 .addmenu button{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;border-radius:10px;padding:8px 10px;color:var(--ink)}
 .addmenu button:hover,.addmenu button:focus-visible{background:color-mix(in srgb,var(--day) 12%,transparent);outline:none}
@@ -321,6 +327,21 @@ input[type=date]{cursor:pointer;min-width:0}
 .addmenu span{display:grid;gap:1px}
 .addmenu b{font-size:14px}
 .addmenu small{font-size:12px;color:var(--muted)}
+/* etiqueta de un tramo de la ruta en el mapa */
+.rtip{--c:#888;display:flex;align-items:center;gap:5px;margin-bottom:10px;padding:4px 9px 4px 6px;border-radius:999px;background:var(--surface);color:var(--ink);border:1.5px solid var(--c);box-shadow:var(--shadow);font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none}
+.rtip svg{fill:var(--c)}
+
+/* transporte del día */
+.add.on{border-style:solid;background:color-mix(in srgb,var(--day) 10%,transparent)}
+.tmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(400px,calc(100vw - 32px));display:grid;gap:8px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.tmenu label{display:grid;gap:4px}
+.tmenu label span,.tmenu .tl{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.tmenu small{font-size:12px;color:var(--muted)}
+.tmenu small.warn{color:var(--accent)}
+.tmenu .btn{justify-self:start}
+.trange{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 30px;gap:6px;align-items:center}
+.trange input,.trange select{padding:6px 6px;min-width:0}
+.trange.bad input{border-color:var(--accent)}
 .kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
 .kinds button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 8px;font-weight:600;font-size:13.5px;color:var(--ink)}
 .kinds button svg{width:16px;height:16px;fill:currentColor}

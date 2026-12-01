@@ -40,15 +40,21 @@ export function Header({ status }: { status: Status }) {
 function DayButton({ d, count }: { d: DayInfo; count: number }) {
   const data = useTripData();
   const { setNodeRef, isOver } = useDroppable({ id: "day:" + d.d, data: { day: d.d } });
+  const on = useUI((s) => s.mapDay === d.d);
   return (
     <button
       ref={setNodeRef}
       type="button"
-      className={isOver ? "drop" : undefined}
+      className={[isOver && "drop", on && "on"].filter(Boolean).join(" ") || undefined}
       style={{ ["--day" as string]: d.c }}
       aria-label={`Ir al ${d.long} ${d.n}`}
+      aria-pressed={on}
+      title={on ? "Tocar de nuevo para ver todos los días en el mapa" : "Ver solo este día en el mapa"}
       onClick={() => {
-        useUI.getState().goDay(d.d);
+        const ui = useUI.getState();
+        // La tarjeta activa quita el filtro del mapa; otra lo pone en su día.
+        ui.setMapDay(on ? null : d.d);
+        ui.goDay(d.d);
         focusDay(data, d.d);
       }}
     >

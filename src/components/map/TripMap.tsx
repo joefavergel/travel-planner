@@ -7,18 +7,21 @@ import {
   Polyline,
   useApiLoadingStatus,
   useMap,
+  useMapsLibrary,
   type MapMouseEvent,
 } from "@vis.gl/react-google-maps";
-import { useEffect, useState } from "react";
-import { AIR, CATS, ISLAND_BOUNDS } from "../../../shared/trip";
+import { Fragment, useEffect, useState } from "react";
+import { AIR, CATS, ISLAND_BOUNDS, MODE_LABEL } from "../../../shared/trip";
 import type { AirportCode } from "../../../shared/types";
 import { useTripActions } from "../../api/actions";
-import { useTripData } from "../../api/derived";
+import { focusDay, useTripData } from "../../api/derived";
+import { useRoutes } from "../../api/hooks";
 import { arc, boundsOf, mapsLink } from "../../lib/geo";
-import { optionLetter } from "../../lib/itinerary";
+import { dayLegs, onDay, optionLetter, type Leg } from "../../lib/itinerary";
 import { HAS_GOOGLE, useFetchPlace } from "../../lib/places";
 import { useUI, type Candidate } from "../../state/ui";
-import { Icon } from "../icons";
+import { fmtDur } from "../../../shared/util";
+import { Icon, MODE_ICON } from "../icons";
 import { OptionTarget } from "../OptionTarget";
 import { PlaceSearch, savedToCandidate } from "../PlaceSearch";
 
@@ -33,6 +36,7 @@ export function TripMap() {
       {HAS_GOOGLE ? <GoogleLayer /> : <NoMap text="Falta VITE_GOOGLE_MAPS_API_KEY en .env. El itinerario sigue funcionando sin el mapa." />}
       <div className="overlay ov-top">
         <MapSearch />
+        <DayFilter />
         <ViewToggle />
       </div>
       <PickBar />
@@ -110,6 +114,13 @@ function GoogleLayer() {
   );
 }
 
+/** Día elegido en el filtro del mapa, o null si se ven todos (también si ese día ya no está en el viaje). */
+function useMapDay(): string | null {
+  const { days } = useTripData();
+  const d = useUI((s) => s.mapDay);
+  return d && days.some((x) => x.d === d) ? d : null;
+}
+
 /* ---------- cámara: aplica los pedidos de foco del resto de la app ---------- */
 function CameraController() {
   const map = useMap();
@@ -144,7 +155,8 @@ function FlightLayer() {
   const { list, day } = useTripData();
   const sel = useUI((s) => s.sel);
   const hot = useUI((s) => s.hot);
-  const flights = list.filter((f) => f.kind === "flight" && f.from in AIR && f.to in AIR);
+  const mapDay = useMapDay();
+  const flights = list.filter((f) => f.kind === "flight" && f.from in AIR && f.to in AIR && (!mapDay || onDay(f, mapDay)));
   const used = new Set(flights.flatMap((f) => [f.from, f.to]));
   const hotFlight = flights.find((f) => f.id === hot);
   return (
@@ -176,22 +188,56 @@ function FlightLayer() {
   );
 }
 
-/* ---------- ruta punteada de cada día ---------- */
+/* ---------- ruta de cada día: la de Google si eligieron transporte, si no la línea recta punteada ---------- */
 function DayRoutes() {
-  const { list, places, days } = useTripData();
+  const { list, places, days, trip } = useTripData();
   const editingId = useUI((s) => s.editor?.item.id);
+  const mapDay = useMapDay();
   return (
     <>
-      {days.map((d) => {
-        const pts = list.flatMap((it) => {
-          if (it.day !== d.d || it.kind === "flight" || it.id === editingId || !it.placeId) return [];
-          const p = places.get(it.placeId);
-          return p ? [{ lat: p.lat, lng: p.lng }] : [];
-        });
-        if (pts.length < 2) return null;
-        const icons = dashed().map((s) => ({ ...s, icon: { ...(s.icon as google.maps.Symbol), strokeColor: d.c } }));
-        return <Polyline key={d.d} path={pts} strokeOpacity={0} icons={icons} clickable={false} />;
+      {days.filter((d) => !mapDay || d.d === mapDay).map((d) => (
+        <DayRoute key={d.d} color={d.c} legs={dayLegs(list, places, d.d, trip.transport, editingId)} />
+      ))}
+    </>
+  );
+}
+
+function DayRoute({ color, legs }: { color: string; legs: Leg[] }) {
+  const geometry = useMapsLibrary("geometry");
+  const { data } = useRoutes(legs);
+  // Etiqueta del tramo bajo el cursor (o el último tocado en el teléfono): medio de transporte y tiempo.
+  const [tip, setTip] = useState<{ i: number; pos: google.maps.LatLngLiteral } | null>(null);
+  const straight = dashed().map((s) => ({ ...s, icon: { ...(s.icon as google.maps.Symbol), strokeColor: color } }));
+  const walk = dotted(2.2, "9px").map((s) => ({ ...s, icon: { ...(s.icon as google.maps.Symbol), fillColor: color, strokeColor: color } }));
+  const tipLeg = tip ? legs[tip.i] : undefined;
+  const tipRoute = tip ? data?.[tip.i] : undefined;
+  return (
+    <>
+      {legs.map((l, i) => {
+        const r = data?.[i];
+        if (!r || !geometry)
+          return <Polyline key={i} path={[{ lat: l.from.lat, lng: l.from.lng }, { lat: l.to.lat, lng: l.to.lng }]} strokeOpacity={0} icons={straight} clickable={false} />;
+        const path = geometry.encoding.decodePath(r.polyline);
+        const show = (e: google.maps.MapMouseEvent) => e.latLng && setTip({ i, pos: e.latLng.toJSON() });
+        return (
+          <Fragment key={i}>
+            {l.mode === "WALK" ? (
+              <Polyline path={path} strokeOpacity={0} icons={walk} clickable={false} />
+            ) : (
+              <Polyline path={path} strokeColor={color} strokeOpacity={0.85} strokeWeight={5} clickable={false} />
+            )}
+            {/* Franja invisible más ancha que la línea, para que sea fácil pasar el cursor o tocar el tramo. */}
+            <Polyline path={path} strokeOpacity={0} strokeWeight={18} zIndex={1} onMouseOver={show} onClick={show} onMouseOut={() => setTip(null)} />
+          </Fragment>
+        );
       })}
+      {tip && tipLeg?.mode && tipRoute ? (
+        <AdvancedMarker position={tip.pos} zIndex={4000} anchorLeft="-50%" anchorTop="-100%">
+          <div className="rtip" style={{ ["--c" as string]: color }} aria-label={MODE_LABEL[tipLeg.mode]}>
+            <Icon name={MODE_ICON[tipLeg.mode]} />≈ {fmtDur(Math.max(1, Math.round(tipRoute.durationS / 60)))}
+          </div>
+        </AdvancedMarker>
+      ) : null}
     </>
   );
 }
@@ -202,10 +248,11 @@ function ActivityPins() {
   const sel = useUI((s) => s.sel);
   const hot = useUI((s) => s.hot);
   const editingId = useUI((s) => s.editor?.item.id);
+  const mapDay = useMapDay();
   return (
     <>
       {list.map((it) => {
-        if (it.kind === "flight" || !it.placeId || it.id === editingId) return null;
+        if (it.kind === "flight" || !it.placeId || it.id === editingId || (mapDay && !onDay(it, mapDay))) return null;
         const p = places.get(it.placeId);
         if (!p) return null;
         const isSel = sel === it.id;
@@ -239,12 +286,13 @@ function SavedPins() {
   const sel = useUI((s) => s.sel);
   const candId = useUI((s) => s.candidate?.savedId);
   const editor = useUI((s) => s.editor);
+  const mapDay = useMapDay();
 
   // Opciones visibles: las de actividades sin decidir, la seleccionada/resaltada y la que se edita.
   const optionPins: { key: string; itemId: string; day: string; letter: string; p: (typeof trip.places)[number] }[] = [];
   for (const it0 of list) {
     const it = editor?.item.id === it0.id ? editor.item : it0;
-    if (it.kind === "flight" || !it.options.length) continue;
+    if (it.kind === "flight" || !it.options.length || (mapDay && !onDay(it, mapDay) && editor?.item.id !== it.id)) continue;
     const show = !it.placeId || sel === it.id || hot === it.id || editor?.item.id === it.id;
     if (!show) continue;
     it.options.forEach((pid, i) => {
@@ -478,6 +526,32 @@ function MapSearch() {
         ui.focus({ kind: "point", lat: c.lat, lng: c.lng, zoom: 15 });
       }}
     />
+  );
+}
+
+/** Filtro del mapa: todos los días o solo uno (y encuadra ese día). */
+function DayFilter() {
+  const data = useTripData();
+  const mapDay = useMapDay();
+  return (
+    <select
+      className={"dayfilter" + (mapDay ? " on" : "")}
+      aria-label="Días que se ven en el mapa"
+      value={mapDay ?? ""}
+      style={mapDay ? { ["--day" as string]: data.day(mapDay).c } : undefined}
+      onChange={(e) => {
+        const d = e.target.value || null;
+        useUI.getState().setMapDay(d);
+        if (d) focusDay(data, d);
+      }}
+    >
+      <option value="">Todos los días</option>
+      {data.days.map((d) => (
+        <option key={d.d} value={d.d}>
+          {d.dow} {d.n}
+        </option>
+      ))}
+    </select>
   );
 }
 

@@ -1,4 +1,4 @@
-import type { AirportCode, Cat, Item, ItemKind } from "./types.js";
+import type { AirportCode, Cat, Item, ItemKind, TravelMode } from "./types.js";
 
 export interface DayInfo {
   d: string;
@@ -53,6 +53,8 @@ export const dayDiff = (a: string, b: string) => Math.round((utc(b).getTime() - 
 export const itemDays = (items: Pick<Item, "day" | "endDay">[]) => items.flatMap((it) => (it.endDay ? [it.day, it.endDay] : [it.day]));
 
 export const KIND_LABEL: Record<ItemKind, string> = { flight: "Vuelo", hotel: "Hotel", act: "Actividad" };
+
+export const MODE_LABEL: Record<TravelMode, string> = { WALK: "A pie", DRIVE: "Carro o taxi", TWO_WHEELER: "Moto", BICYCLE: "Bicicleta", TRANSIT: "Bus" };
 
 /** Cuántos días abarca un conjunto de fechas (del primero al último, inclusive). */
 export function spanOf(days: string[]): number {
@@ -129,6 +131,8 @@ export const AIR: Record<AirportCode, Airport> = {
   ADZ: { city: "San Andrés", full: "Aeropuerto Gustavo Rojas Pinilla", lat: 12.5836, lng: -81.7112 },
 };
 export const airport = (code: string): Airport | undefined => (AIR as Record<string, Airport>)[code];
+/** Id de un aeropuerto como parada de la ruta del día (los sitios guardados usan su propio id). */
+export const airStopId = (code: string) => "air:" + code;
 
 export const CATS: Record<Cat, string> = {
   playa: "Playa",
@@ -146,6 +150,12 @@ export const CATS: Record<Cat, string> = {
 export const ISLAND_BOUNDS = { south: 12.478, west: -81.745, north: 12.609, east: -81.68 };
 /** Caja de búsqueda: la isla, sus cayos y el mar alrededor. */
 export const SEARCH_BOX = { south: 12.4, north: 12.66, west: -81.8, east: -81.62 };
+/** Zona de búsqueda de lugares en cada destino (la ciudad y sus alrededores). */
+export const AREA: Record<AirportCode, typeof SEARCH_BOX> = {
+  ADZ: SEARCH_BOX,
+  BOG: { south: 4.45, north: 4.84, west: -74.25, east: -73.98 },
+  BGA: { south: 6.94, north: 7.22, west: -73.22, east: -73.0 },
+};
 
 export function blankItem(over: Partial<Item> = {}): Item {
   return {

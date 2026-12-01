@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.js";
 import { openDb } from "./db.js";
+import type { ComputeRoute } from "./routes.js";
 
 const json = (body: unknown, method = "PUT") => ({
   method,
@@ -8,8 +9,8 @@ const json = (body: unknown, method = "PUT") => ({
   body: JSON.stringify(body),
 });
 
-function setup(tripCode = "") {
-  return createApp({ db: openDb(":memory:"), tripCode, sessionSecret: "test" });
+function setup(tripCode = "", computeRoute?: ComputeRoute) {
+  return createApp({ db: openDb(":memory:"), tripCode, sessionSecret: "test", computeRoute });
 }
 
 describe("API del viaje", () => {
@@ -119,5 +120,81 @@ describe("API del viaje", () => {
     expect(ok.status).toBe(200);
     const cookie = ok.headers.get("set-cookie")!.split(";")[0];
     expect((await app.request("/api/trip", { headers: { cookie } })).status).toBe(200);
+  });
+
+  it("guarda el transporte del día con franjas, lo exporta y lo valida", async () => {
+    const app = setup();
+    const rules = [{ mode: "TWO_WHEELER" }, { start: "12:00", end: "15:00", mode: "WALK" }];
+    expect((await app.request("/api/transport/2026-12-06", json({ rules }))).status).toBe(200);
+    let trip = await (await app.request("/api/trip")).json();
+    expect(trip.transport).toEqual([
+      { day: "2026-12-06", start: "", end: "", mode: "TWO_WHEELER" },
+      { day: "2026-12-06", start: "12:00", end: "15:00", mode: "WALK" },
+    ]);
+    // Reemplaza el día entero; lista vacía lo borra.
+    await app.request("/api/transport/2026-12-06", json({ rules: [{ mode: "DRIVE" }] }));
+    trip = await (await app.request("/api/trip")).json();
+    expect(trip.transport).toEqual([{ day: "2026-12-06", start: "", end: "", mode: "DRIVE" }]);
+    // El respaldo lo conserva.
+    const backup = await (await app.request("/api/backup")).json();
+    await app.request("/api/transport/2026-12-06", json({ rules: [] }));
+    expect((await (await app.request("/api/trip")).json()).transport).toEqual([]);
+    await app.request("/api/backup/import", json(backup, "POST"));
+    expect((await (await app.request("/api/trip")).json()).transport).toEqual(trip.transport);
+
+    const bad = (b: unknown, day = "2026-12-06") => app.request("/api/transport/" + day, json(b)).then((r) => r.status);
+    expect(await bad({ rules: [{ mode: "BOAT" }] })).toBe(400);
+    expect(await bad({ rules: [{ start: "15:00", end: "12:00", mode: "WALK" }] })).toBe(400);
+    expect(await bad({ rules: [{ start: "15:00", mode: "WALK" }] })).toBe(400);
+    expect(await bad({ rules: [{ mode: "WALK" }, { mode: "DRIVE" }] })).toBe(400);
+    expect(await bad({ rules: [] }, "2026-02-31")).toBe(400);
+  });
+
+  it("calcula cada tramo una sola vez y guarda también cuando no hay ruta", async () => {
+    const compute = vi.fn<ComputeRoute>(async (_a, b) => (b.lat > 12.6 ? null : { polyline: "abc", distanceM: 1200, durationS: 300 }));
+    const app = setup("", compute);
+    await app.request("/api/places/hotel", json({ name: "Hotel", lat: 12.58, lng: -81.7 }));
+    await app.request("/api/places/playa", json({ name: "Spratt Bight", lat: 12.585, lng: -81.698 }));
+    await app.request("/api/places/cayo", json({ name: "Johnny Cay", lat: 12.603, lng: -81.69 }));
+    const legs = [
+      { from: "hotel", to: "playa", mode: "WALK" },
+      { from: "playa", to: "cayo", mode: "WALK" },
+      { from: "hotel", to: "playa", mode: "WALK" },
+      { from: "hotel", to: "nope", mode: "WALK" },
+    ];
+    const ask = async () => (await app.request("/api/routes", json({ legs }, "POST"))).json();
+    const first = await ask();
+    expect(first.legs).toEqual([{ polyline: "abc", distanceM: 1200, durationS: 300 }, null, { polyline: "abc", distanceM: 1200, durationS: 300 }, null]);
+    expect(compute).toHaveBeenCalledTimes(2);
+    expect(await ask()).toEqual(first);
+    expect(compute).toHaveBeenCalledTimes(2);
+    // Otro modo u otro sitio es otro tramo.
+    await app.request("/api/routes", json({ legs: [{ from: "hotel", to: "playa", mode: "DRIVE" }] }, "POST"));
+    expect(compute).toHaveBeenCalledTimes(3);
+    expect((await app.request("/api/routes", json({ legs: [{ from: "a", to: "b", mode: "BOAT" }] }, "POST"))).status).toBe(400);
+    // Los aeropuertos conocidos también son extremos válidos (coordenadas del servidor).
+    const air = await app.request("/api/routes", json({ legs: [{ from: "air:ADZ", to: "hotel", mode: "DRIVE" }] }, "POST"));
+    expect((await air.json()).legs[0]).toMatchObject({ polyline: "abc" });
+    expect(compute).toHaveBeenLastCalledWith({ city: "San Andrés", full: "Aeropuerto Gustavo Rojas Pinilla", lat: 12.5836, lng: -81.7112 }, expect.objectContaining({ lat: 12.58 }), "DRIVE");
+    expect((await app.request("/api/routes", json({ legs: [{ from: "air:XXX", to: "hotel", mode: "DRIVE" }] }, "POST"))).status).toBe(400);
+  });
+
+  it("no guarda los errores de Google y responde 503 si no hay clave", async () => {
+    let fail = true;
+    const compute = vi.fn<ComputeRoute>(async () => {
+      if (fail) throw new Error("Routes API 500");
+      return { polyline: "x", distanceM: 1, durationS: 1 };
+    });
+    const app = setup("", compute);
+    await app.request("/api/places/a", json({ name: "A", lat: 12.58, lng: -81.7 }));
+    await app.request("/api/places/b", json({ name: "B", lat: 12.59, lng: -81.7 }));
+    const body = json({ legs: [{ from: "a", to: "b", mode: "DRIVE" }] }, "POST");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await app.request("/api/routes", body)).status).toBe(502);
+    fail = false;
+    expect((await (await app.request("/api/routes", body)).json()).legs[0]).toMatchObject({ polyline: "x" });
+    expect(compute).toHaveBeenCalledTimes(2);
+
+    expect((await setup().request("/api/routes", body)).status).toBe(503);
   });
 });

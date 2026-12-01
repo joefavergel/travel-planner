@@ -8,6 +8,7 @@ import { arrivesNextDay, flightInfo, layoverAfter, optionsOf } from "../lib/itin
 import { useUI } from "../state/ui";
 import { Icon, KIND_ICON } from "./icons";
 import { savedToCandidate } from "./PlaceSearch";
+import { TransportMenu } from "./TransportMenu";
 
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -139,6 +140,7 @@ function DaySection({ d, rows }: { d: DayInfo; rows: Entry[] }) {
           <span className="dow">{d.long}</span>
           <span className="dtag">{d.tag}</span>
         </div>
+        <TransportMenu day={d.d} />
         <AddMenu day={d.d} />
       </header>
       <div className="rows">
