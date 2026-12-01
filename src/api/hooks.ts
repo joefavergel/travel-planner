@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { Item, Place, Trip } from "../../shared/types";
-import { api, CLIENT_ID } from "./client";
+import type { Item, Place, TransportRule, Trip } from "../../shared/types";
+import type { Leg } from "../lib/itinerary";
+import { api, ApiError, CLIENT_ID } from "./client";
 
 export const TRIP_KEY = ["trip"] as const;
 
@@ -39,7 +40,32 @@ export function useMutations() {
   const saveItem = useTripMutation(api.saveItem, (t, it: Item) => ({ ...t, items: upsert(t.items, it) }));
   const deleteItem = useTripMutation(api.deleteItem, (t, id: string) => ({ ...t, items: t.items.filter((i) => i.id !== id) }));
   const saveNotes = useTripMutation(api.saveNotes, (t, text: string) => ({ ...t, notes: text }));
-  return { savePlace, deletePlace, saveItem, deleteItem, saveNotes };
+  const setTransport = useTripMutation(
+    (v: { day: string; rules: Omit<TransportRule, "day">[] }) => api.setTransport(v.day, v.rules),
+    (t, v) => ({ ...t, transport: [...t.transport.filter((r) => r.day !== v.day), ...v.rules.map((r) => ({ ...r, day: v.day }))] }),
+  );
+  return { savePlace, deletePlace, saveItem, deleteItem, saveNotes, setTransport };
+}
+
+/**
+ * Rutas de los tramos con modo (en el mismo orden; null = sin ruta o sin modo).
+ * El servidor las guarda en la base, así que cada tramo se pide a Google una sola vez.
+ */
+export function useRoutes(legs: Leg[]) {
+  const asked = legs.flatMap((l) => (l.mode ? [{ from: l.from.id, to: l.to.id, mode: l.mode }] : []));
+  // Las coordenadas van en la clave: si un sitio se mueve, el tramo se vuelve a pedir.
+  const key = legs.map((l) => `${l.mode}|${l.from.lat},${l.from.lng}|${l.to.lat},${l.to.lng}`);
+  return useQuery({
+    queryKey: ["routes", ...key],
+    queryFn: async () => {
+      const { legs: got } = await api.routes(asked);
+      let i = 0;
+      return legs.map((l) => (l.mode ? got[i++] : null));
+    },
+    enabled: asked.length > 0,
+    staleTime: Infinity,
+    retry: (n, e) => !(e instanceof ApiError && (e.status === 503 || e.status === 400)) && n < 2,
+  });
 }
 
 export type LiveState = "connecting" | "live" | "offline";

@@ -45,6 +45,8 @@ interface UI {
   pick: Pick | null;
   camera: Camera | null;
   view: "isla" | "ruta";
+  /** Día que se ve en el mapa (null = todos). */
+  mapDay: string | null;
   scrollDay: { day: string; n: number } | null;
   error: string | null;
 
@@ -60,6 +62,7 @@ interface UI {
   stopPick(): void;
   focus(c: Omit<Extract<Camera, { kind: "bounds" }>, "n"> | Omit<Extract<Camera, { kind: "point" }>, "n">): void;
   setView(v: "isla" | "ruta"): void;
+  setMapDay(day: string | null): void;
   goDay(day: string): void;
   setError(e: string | null): void;
 }
@@ -76,6 +79,7 @@ export const useUI = create<UI>((set) => ({
   pick: null,
   camera: null,
   view: "isla",
+  mapDay: null,
   scrollDay: null,
   error: null,
 
@@ -91,6 +95,7 @@ export const useUI = create<UI>((set) => ({
   stopPick: () => set({ pick: null }),
   focus: (c) => set({ camera: { ...c, n: ++n } as Camera }),
   setView: (view) => set({ view, camera: { kind: "view", view, n: ++n } }),
+  setMapDay: (mapDay) => set({ mapDay }),
   goDay: (day) => set({ scrollDay: { day, n: ++n }, tab: "plan" }),
   setError: (error) => set({ error }),
 }));

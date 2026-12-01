@@ -1,9 +1,11 @@
+import { useMap } from "@vis.gl/react-google-maps";
 import { useEffect, useRef, useState } from "react";
-import { CATS } from "../../shared/trip";
+import { AREA, CATS, SEARCH_BOX } from "../../shared/trip";
 import type { Place } from "../../shared/types";
 import { norm } from "../../shared/util";
 import { useTripData } from "../api/derived";
-import { HAS_GOOGLE, useAutocomplete, useTextSearch } from "../lib/places";
+import { whereAt } from "../lib/itinerary";
+import { HAS_GOOGLE, useAutocomplete, useTextSearch, type SearchArea } from "../lib/places";
 import { useUI, type Candidate } from "../state/ui";
 import { Icon, SearchIcon } from "./icons";
 
@@ -27,6 +29,22 @@ export const savedToCandidate = (p: Place): Candidate => ({
   savedId: p.id,
 });
 
+/**
+ * Dónde buscar. Si se está agregando o editando algo del itinerario: la ciudad donde estarán ese día
+ * a esa hora según los vuelos (para un hotel, donde duermen esa noche). Si no: lo que se ve en el mapa.
+ */
+function useSearchArea(): SearchArea {
+  const { trip } = useTripData();
+  const ed = useUI((s) => s.editor?.item);
+  const map = useMap();
+  if (ed && ed.kind !== "flight") {
+    const code = whereAt(trip.items, ed.day, ed.kind === "hotel" ? "" : ed.time);
+    if (code) return { bounds: AREA[code], strict: true };
+  }
+  const view = map?.getBounds()?.toJSON();
+  return view ? { bounds: view, strict: false } : { bounds: SEARCH_BOX, strict: true };
+}
+
 interface Props {
   onPick: (c: Candidate) => void;
   mini?: boolean;
@@ -43,7 +61,8 @@ export function PlaceSearch({ onPick, mini, placeholder = "Buscar playas, restau
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [chip, setChip] = useState<{ label: string; status: "busy" | "done" | "error"; items: Candidate[] } | null>(null);
-  const ac = useAutocomplete(open ? q : "");
+  const area = useSearchArea();
+  const ac = useAutocomplete(open ? q : "", area);
   const textSearch = useTextSearch();
   const root = useRef<HTMLDivElement>(null);
 
@@ -73,7 +92,8 @@ export function PlaceSearch({ onPick, mini, placeholder = "Buscar playas, restau
     if (chip?.label === lbl) return setChip(null);
     setChip({ label: lbl, status: "busy", items: [] });
     try {
-      const items = await textSearch(text);
+      // Las categorías buscan solo dentro de la zona (no en todo el país).
+      const items = await textSearch(text, { ...area, strict: true });
       setChip((c) => (c?.label === lbl ? { label: lbl, status: "done", items } : c));
     } catch {
       setChip((c) => (c?.label === lbl ? { label: lbl, status: "error", items: [] } : c));

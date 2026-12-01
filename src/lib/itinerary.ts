@@ -1,5 +1,5 @@
-import { airport, buildDays, isDay, type Airport } from "../../shared/trip";
-import type { Item, Place, Trip } from "../../shared/types";
+import { addDays, airport, airStopId, buildDays, isDay, type Airport } from "../../shared/trip";
+import type { AirportCode, Item, Place, TransportRule, TravelMode, Trip } from "../../shared/types";
 import { isTime, mins } from "../../shared/util";
 
 /** Orden del timeline: día, hora (sin hora al final del día), luego creación. */
@@ -52,6 +52,18 @@ export function layoverAfter(f: Item, list: Item[]): { m: number; next: Item; ov
   const m = to - arr;
   if (m <= 0 || m > 36 * 60) return null;
   return { m, next, overnight: next.day !== f.day };
+}
+
+/**
+ * Dónde están un día a una hora según los vuelos: el destino del último vuelo que ya salió,
+ * o el origen del primero si todavía no han volado. Sin hora, cuenta el final del día (donde duermen).
+ */
+export function whereAt(items: Item[], day: string, time: string): AirportCode | null {
+  const t = stamp(day, isTime(time) ? time : "23:59");
+  const dep = (f: Item) => depOf(f) ?? stamp(f.day, "12:00");
+  const flights = items.filter((f) => f.kind === "flight" && isDay(f.day) && airport(f.from) && airport(f.to)).sort((a, b) => dep(a) - dep(b));
+  if (!flights.length) return null;
+  return (flights.findLast((f) => dep(f) <= t)?.to ?? flights[0].from) as AirportCode;
 }
 
 /** Número de cada actividad con lugar (1, 2, 3… en orden del viaje), igual en la lista y en el mapa. Los hoteles van con su ícono. */
@@ -118,6 +130,86 @@ export function optionsOf(it: Item, places: Map<string, Place>): { p: Place; let
     const p = places.get(pid);
     return p ? [{ p, letter: optionLetter(i), chosen: pid === it.placeId }] : [];
   });
+}
+
+/**
+ * ¿Se muestra en el mapa al filtrar por ese día? Vuelos: el día en que salen o llegan.
+ * Hoteles: de la llegada a la salida (también las noches de en medio). Actividades: del día en que empiezan al último.
+ */
+export function onDay(it: Item, day: string): boolean {
+  if (it.kind === "flight") return it.day === day || (arrivesNextDay(it) && addDays(it.day, 1) === day);
+  return it.day <= day && day <= (it.endDay || it.day);
+}
+
+/** Modo de transporte a una hora: la franja que la contiene, si no el del día entero (o null si no eligieron). */
+export function modeAt(rules: TransportRule[], time: string): TravelMode | null {
+  const range = isTime(time) ? rules.find((r) => r.start && r.end && r.start <= time && time < r.end) : undefined;
+  return (range ?? rules.find((r) => !r.start && !r.end))?.mode ?? null;
+}
+
+/** Un punto de la ruta del día: un sitio guardado o un aeropuerto (id `air:BOG`). */
+export interface Stop {
+  id: string;
+  lat: number;
+  lng: number;
+}
+
+export interface Leg {
+  from: Stop;
+  to: Stop;
+  /** null: el día no tiene transporte para ese tramo, se dibuja la línea recta punteada. */
+  mode: TravelMode | null;
+}
+
+/**
+ * Tramos del día en el orden del timeline, entre paradas consecutivas (las mismas de la línea del mapa).
+ * Paradas: lo que empieza ese día, la salida (check-out) de los hoteles y los aeropuertos de los vuelos
+ * (el de salida a la hora del vuelo y el de llegada a la hora en que aterrizan). Entre los dos aeropuertos
+ * de un vuelo no hay tramo: ese trayecto es el vuelo.
+ * El modo sale de la hora en que se sale de la parada: la hora final de la actividad, o la de inicio si no tiene
+ * (o si dura varios días, porque entonces la hora final es de otro día); el check-out; o la hora de llegada del vuelo.
+ * La actividad que se está editando (`skipId`) se quita, y el tramo que une a sus vecinos queda sin modo:
+ * es provisional y no vale la pena pedírselo a Google.
+ */
+export function dayLegs(list: Item[], places: Map<string, Place>, day: string, transport: TransportRule[], skipId?: string): Leg[] {
+  const rules = transport.filter((r) => r.day === day);
+  type S = { it: Item; p: Stop; at: string; leave: string; boards?: boolean };
+  const air = (code: string): Stop | undefined => {
+    const a = airport(code);
+    return a && { id: airStopId(code), lat: a.lat, lng: a.lng };
+  };
+  const at = (t: string) => (isTime(t) ? t : "99:99");
+  const stops = list
+    .flatMap((it): S[] => {
+      if (it.kind === "flight") {
+        const a = air(it.from),
+          b = air(it.to);
+        if (!a || !b) return [];
+        const out: S[] = [];
+        if (it.day === day && isTime(it.time)) out.push({ it, p: a, at: it.time, leave: it.time, boards: true });
+        if (isTime(it.end) && (arrivesNextDay(it) ? addDays(it.day, 1) : it.day) === day) out.push({ it, p: b, at: it.end, leave: it.end });
+        return out;
+      }
+      const p = it.placeId ? places.get(it.placeId) : undefined;
+      if (!p) return [];
+      if (it.day === day) return [{ it, p, at: at(it.time), leave: !it.endDay && isTime(it.end) ? it.end : it.time }];
+      if (it.kind === "hotel" && it.endDay === day) return [{ it, p, at: at(it.end), leave: it.end }];
+      return [];
+    })
+    .sort((a, b) => a.at.localeCompare(b.at));
+  const legs: Leg[] = [];
+  let prev: S | undefined;
+  let skipped = false;
+  for (const s of stops) {
+    if (s.it.id === skipId) {
+      skipped = true;
+      continue;
+    }
+    if (prev && !prev.boards && prev.p.id !== s.p.id) legs.push({ from: prev.p, to: s.p, mode: skipped ? null : modeAt(rules, prev.leave) });
+    prev = s;
+    skipped = false;
+  }
+  return legs;
 }
 
 export function unassignedPlaces(trip: Trip): Place[] {

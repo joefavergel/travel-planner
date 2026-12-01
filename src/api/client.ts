@@ -1,4 +1,4 @@
-import type { Item, Place, Trip } from "../../shared/types";
+import type { Item, Place, RouteLeg, TransportRule, TravelMode, Trip } from "../../shared/types";
 
 export const CLIENT_ID = Math.random().toString(36).slice(2, 10);
 
@@ -33,6 +33,9 @@ export const api = {
   saveItem: (it: Item) => put<Item>("/items/" + encodeURIComponent(it.id), it),
   deleteItem: (id: string) => call("/items/" + encodeURIComponent(id), { method: "DELETE" }),
   saveNotes: (text: string) => put("/notes", { text }),
+  setTransport: (day: string, rules: Omit<TransportRule, "day">[]) => put("/transport/" + encodeURIComponent(day), { rules }),
+  routes: (legs: { from: string; to: string; mode: TravelMode }[]) =>
+    call<{ legs: (RouteLeg | null)[] }>("/routes", { method: "POST", body: JSON.stringify({ legs }) }),
   backup: () => call<Trip>("/backup"),
   importBackup: (data: unknown) =>
     call<{ ok: true; places: number; items: number }>("/backup/import", { method: "POST", body: JSON.stringify(data) }),

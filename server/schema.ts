@@ -41,6 +41,28 @@ export const meta = sqliteTable("meta", {
   value: text("value").notNull().default(""),
 });
 
+/** Transporte de cada día: una fila sin start/end para el día entero y, opcionalmente, franjas de horas. */
+export const dayTransport = sqliteTable(
+  "day_transport",
+  {
+    day: text("day").notNull(),
+    pos: integer("pos").notNull(),
+    start: text("start").notNull().default(""),
+    end: text("end").notNull().default(""),
+    mode: text("mode").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.pos] })],
+);
+
+/** Caché de la Routes API: un tramo por (modo, origen, destino). `polyline` null = Google no encontró ruta. */
+export const routeLegs = sqliteTable("route_legs", {
+  key: text("key").primaryKey(),
+  polyline: text("polyline"),
+  distanceM: integer("distance_m"),
+  durationS: integer("duration_s"),
+  fetchedAt: integer("fetched_at").notNull(),
+});
+
 /** Sitios opcionados para una actividad (p. ej. varios restaurantes para un almuerzo). */
 export const itemOptions = sqliteTable(
   "item_options",

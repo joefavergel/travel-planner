@@ -26,12 +26,14 @@ A free, open-source app for planning trips together: a day-by-day itinerary, a m
 ## Features
 
 - **Map and search** powered by Google Maps (Maps JavaScript API + Places API (New)).
-  - Autocomplete restricted to the destination, plus quick-filter chips (Beaches, Restaurants…) that run a text search.
+  - Search follows where you are. While adding or editing an activity or hotel, results are limited to the city where the flights put you that day and time (for a hotel, where you sleep that night). Otherwise the visible map area gets priority. Quick-filter chips (Beaches, Restaurants…) run a text search inside that area.
   - Tapping a point of interest on the Google map opens the app's own place card.
 - **Saved places**
   - Anything you search for can be saved.
   - From the *Saved places* tab, drag a place onto a day in the day bar, or use *Assign to…*. This creates the activity and opens the editor so you can set the time.
-  - On the map, unassigned places show as hollow pins. Assigned ones show as numbered pins in the day's color, connected by that day's dotted route.
+  - On the map, unassigned places show as hollow pins. Assigned ones show as numbered pins in the day's color, connected by that day's route.
+  - A day filter shows only one day on the map (its activities, hotel, flights and route) and frames it. Pick the day in the selector on the map or tap its card in the day bar; tap the card again (or pick *All days*) to see everything.
+- **Routes by day** (Routes API): choose how you get around each day (walking, car or taxi, motorbike, bicycle, bus), optionally with time ranges that override it (e.g. walking from 12:00 to 15:00). Stops follow the timeline: activities, hotel check-ins and check-outs, and airports (the departure airport at flight time and the arrival airport at landing time, with no leg for the flight itself). Each leg between consecutive stops takes the mode in effect when you leave the first one, and is drawn on the map along the real streets. Legs are stored in the database, so each one is requested from Google only once. Days without a mode keep the straight dotted line.
 - **Flights, hotels and activities**, including activities that span more than one day.
 - **Live sync** between devices over Server-Sent Events, with optimistic updates.
 - **Backups**: export the trip and import it again, including the format of the original HTML artifact.
@@ -65,9 +67,10 @@ Then open <http://localhost:5173>.
 
 ### Google Cloud setup
 
-1. Enable the **Maps JavaScript API** and the **Places API (New)**.
-2. Create an API key restricted by **HTTP referrer** (your domain and `http://localhost:5173/*`) and limited to those two APIs.
-3. Create a **Map ID** (JavaScript, vector) under *Map Management* and set it as `VITE_GOOGLE_MAP_ID`. If it is missing, the app falls back to `DEMO_MAP_ID`.
+1. Enable the **Maps JavaScript API**, the **Places API (New)** and the **Routes API**.
+2. Create an API key restricted by **HTTP referrer** (your domain and `http://localhost:5173/*`) and limited to the first two APIs.
+3. Create a second, **server-only** key limited to the **Routes API** (restricted by IP address in production) and set it as `GOOGLE_ROUTES_API_KEY`. The browser key can't be used for this, because the server's requests carry no referrer.
+4. Create a **Map ID** (JavaScript, vector) under *Map Management* and set it as `VITE_GOOGLE_MAP_ID`. If it is missing, the app falls back to `DEMO_MAP_ID`.
 
 ### Environment variables
 
@@ -75,6 +78,7 @@ Then open <http://localhost:5173>.
 |---|---|
 | `VITE_GOOGLE_MAPS_API_KEY` | Google Maps API key (see above) |
 | `VITE_GOOGLE_MAP_ID` | Map ID, required for advanced markers |
+| `GOOGLE_ROUTES_API_KEY` | Server-only key for the Routes API. Without it, days are joined by straight lines. |
 | `TRIP_CODE` | Shared code that protects the trip. If empty, the API asks for no code. Leave it empty only in development. |
 | `SESSION_SECRET` | Long random string used to sign sessions |
 | `DATABASE_PATH` | Path to the SQLite file (default `./data/trip.db`) |
@@ -95,8 +99,8 @@ Then open <http://localhost:5173>.
 
 ```
 shared/          types, trip constants, utilities, legacy backup conversion
-server/          Hono (app.ts), Drizzle schema, repository, SQLite + migrations (drizzle/)
-src/lib/         pure logic: ordering, layovers, numbering, header data, geo, Google Places
+server/          Hono (app.ts), Routes API client (routes.ts), Drizzle schema, repository, SQLite + migrations (drizzle/)
+src/lib/         pure logic: ordering, layovers, numbering, legs per day, header data, geo, Google Places
 src/api/         HTTP client, TanStack Query (optimistic), SSE, high-level actions
 src/state/       UI state (Zustand): selection, hover, editor, candidate, camera
 src/components/  Header, Timeline, EditorDrawer, SavedPlaces, PlaceSearch, map/TripMap
@@ -115,7 +119,12 @@ How the app caches Places data:
 - The place name is the user's own editable label.
 - Addresses and other Places details are not stored. They are fetched when the place card opens.
 
-Before deploying publicly, check this against the [current Places terms](https://cloud.google.com/maps-platform/terms/maps-service-terms).
+How the app caches Routes data:
+
+- Each leg (mode, origin, destination) is stored in `route_legs` with its encoded polyline, distance, duration and `fetched_at`, and requested again after 30 days. "No route found" is stored too, so unreachable legs (for example to a cay by boat) are not billed on every load.
+- Moving a place changes the leg's key, so its route is requested again.
+
+Before deploying publicly, check this against the [current service-specific terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) for Places and Routes.
 
 ## Roadmap
 

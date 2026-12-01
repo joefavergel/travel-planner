@@ -1,5 +1,5 @@
 import { blankItem, CATS, isDay } from "./trip.js";
-import type { Cat, Item, Place, Trip } from "./types.js";
+import { TRAVEL_MODES, type Cat, type Item, type Place, type TransportRule, type TravelMode, type Trip } from "./types.js";
 import { isTime, num, safeUrl, validLatLng } from "./util.js";
 
 const str = (v: unknown, max = 4000) => (v == null ? "" : String(v).slice(0, max));
@@ -8,7 +8,7 @@ const cat = (v: unknown): Cat => (typeof v === "string" && v in CATS ? (v as Cat
 /**
  * Convierte cualquier respaldo aceptado en un Trip normalizado:
  *  - el formato del HTML original: { items: {id: {..., place:{name,lat,lng,approx}}}, notes }
- *  - el formato nuevo: { places: Place[], items: Item[], notes }
+ *  - el formato nuevo: { places: Place[], items: Item[], notes, transport }
  * Los lugares incrustados se vuelven filas de `places` (sin googlePlaceId) y se enlazan por id.
  */
 export function normalizeBackup(raw: unknown, now = Date.now()): Trip {
@@ -94,5 +94,13 @@ export function normalizeBackup(raw: unknown, now = Date.now()): Trip {
       }),
     );
   }
-  return { places, items, notes };
+  const transport: TransportRule[] = [];
+  for (const t of Array.isArray(r.transport) ? (r.transport as Record<string, unknown>[]) : []) {
+    if (!t || typeof t !== "object" || !isDay(t.day) || !TRAVEL_MODES.includes(t.mode as TravelMode)) continue;
+    const start = isTime(t.start) ? t.start : "",
+      end = isTime(t.end) ? t.end : "";
+    if ((start || end) && !(start && end && start < end)) continue;
+    transport.push({ day: t.day, start, end, mode: t.mode as TravelMode });
+  }
+  return { places, items, notes, transport };
 }

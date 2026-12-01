@@ -5,17 +5,20 @@ import { EventEmitter } from "node:events";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { normalizeBackup } from "../shared/legacy.js";
-import { isDay, itemDays, MAX_TRIP_DAYS, spanOf } from "../shared/trip.js";
-import { CAT_KEYS, ITEM_KINDS, type Item, type Place } from "../shared/types.js";
+import { AIR, airStopId, isDay, itemDays, MAX_TRIP_DAYS, spanOf } from "../shared/trip.js";
+import { CAT_KEYS, ITEM_KINDS, TRAVEL_MODES, type Item, type Place, type RouteLeg } from "../shared/types.js";
 import { safeUrl } from "../shared/util.js";
 import type { DB } from "./db.js";
 import * as repo from "./repo.js";
+import { legKey, ROUTE_TTL_MS, type ComputeRoute } from "./routes.js";
 
 export interface AppOptions {
   db: DB;
   /** Código compartido del viaje. Vacío = sin autenticación (desarrollo). */
   tripCode?: string;
   sessionSecret?: string;
+  /** Cliente de la Routes API. Sin él, /api/routes responde 503 y el mapa dibuja líneas rectas. */
+  computeRoute?: ComputeRoute;
 }
 
 const COOKIE = "trip_session";
@@ -57,7 +60,15 @@ const ItemIn = z.object({
   ts: z.number().int().default(0),
 });
 
-export function createApp({ db, tripCode = "", sessionSecret = "dev-secret" }: AppOptions) {
+const RuleIn = z
+  .object({ start: time.default(""), end: time.default(""), mode: z.enum(TRAVEL_MODES) })
+  .refine((r) => (!r.start && !r.end) || (!!r.start && !!r.end && r.start < r.end), "La franja tiene que empezar antes de terminar");
+
+/** Un extremo del tramo: un sitio guardado o un aeropuerto (`air:BOG`). */
+const stop = z.union([id, z.enum(Object.keys(AIR).map(airStopId) as [string, ...string[]])]);
+const LegIn = z.object({ from: stop, to: stop, mode: z.enum(TRAVEL_MODES) });
+
+export function createApp({ db, tripCode = "", sessionSecret = "dev-secret", computeRoute }: AppOptions) {
   const bus = new EventEmitter();
   bus.setMaxListeners(100);
   const changed = (entity: string, origin: string | undefined) => bus.emit("changed", { entity, origin: origin ?? null });
@@ -149,6 +160,54 @@ export function createApp({ db, tripCode = "", sessionSecret = "dev-secret" }: A
     repo.setMeta(db, "notes", body.data.text);
     changed("notes", c.req.header("x-client-id"));
     return c.json({ ok: true });
+  });
+
+  // ---------- transporte del día ----------
+  app.put("/transport/:day", async (c) => {
+    const day = c.req.param("day");
+    const body = z.object({ rules: z.array(RuleIn).max(12) }).safeParse(await c.req.json().catch(() => null));
+    if (!isDay(day) || !body.success) return c.json({ error: "Transporte inválido", issues: body.error?.issues }, 400);
+    if (body.data.rules.filter((r) => !r.start).length > 1) return c.json({ error: "Solo puede haber un transporte para el día entero" }, 400);
+    repo.setDayTransport(db, day, body.data.rules);
+    changed("transport", c.req.header("x-client-id"));
+    return c.json({ ok: true });
+  });
+
+  // ---------- rutas (Routes API con caché en la base) ----------
+  app.post("/routes", async (c) => {
+    if (!computeRoute) return c.json({ error: "Falta GOOGLE_ROUTES_API_KEY en el servidor" }, 503);
+    const body = z.object({ legs: z.array(LegIn).max(50) }).safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: "Tramos inválidos", issues: body.error.issues }, 400);
+    // Las coordenadas salen de la base y de los aeropuertos conocidos, no del cliente: la clave solo calcula rutas entre esos puntos.
+    const known = new Map<string, { lat: number; lng: number }>([
+      ...repo.getTrip(db).places.map((p) => [p.id, p] as const),
+      ...Object.entries(AIR).map(([code, a]) => [airStopId(code), a] as const),
+    ]);
+    const now = Date.now();
+    const pending = new Map<string, Promise<RouteLeg | null>>();
+    const resolve = (l: z.infer<typeof LegIn>): Promise<RouteLeg | null> => {
+      const a = known.get(l.from),
+        b = known.get(l.to);
+      if (!a || !b) return Promise.resolve(null);
+      const key = legKey(a, b, l.mode);
+      const cached = repo.getRouteLeg(db, key);
+      if (cached && now - cached.fetchedAt < ROUTE_TTL_MS) return Promise.resolve(cached.leg);
+      if (!pending.has(key))
+        pending.set(
+          key,
+          computeRoute(a, b, l.mode).then((leg) => {
+            repo.saveRouteLeg(db, key, leg, Date.now());
+            return leg;
+          }),
+        );
+      return pending.get(key)!;
+    };
+    try {
+      return c.json({ legs: await Promise.all(body.data.legs.map(resolve)) });
+    } catch (e) {
+      console.error(e);
+      return c.json({ error: "No se pudo calcular la ruta" }, 502);
+    }
   });
 
   // ---------- respaldo ----------
