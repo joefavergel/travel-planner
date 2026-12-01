@@ -1,6 +1,6 @@
 import { addDays, airport, airStopId, buildDays, isDay, type Airport } from "../../shared/trip";
 import type { AirportCode, Item, Place, TransportRule, TravelMode, Trip } from "../../shared/types";
-import { isTime, mins } from "../../shared/util";
+import { isTime, mins, money } from "../../shared/util";
 
 /** Orden del timeline: día, hora (sin hora al final del día), luego creación. */
 export function sorted(items: Item[]): Item[] {
@@ -97,9 +97,40 @@ export function facts(trip: Trip, today = new Date()): Fact[] {
   out.push(["", String(acts), acts === 1 ? " actividad" : " actividades"]);
   const unassigned = unassignedPlaces(trip).length;
   if (unassigned) out.push(["", String(unassigned), unassigned === 1 ? " sitio sin asignar" : " sitios sin asignar"]);
-  const total = list.reduce((s, it) => s + (it.cost || 0), 0);
-  if (total > 0) out.push(["Costo estimado ", "$ " + new Intl.NumberFormat("es-CO").format(total), ""]);
+  const b = budgetOf(list);
+  if (b.budget > 0) out.push(["Presupuesto ", money(b.budget), ""]);
+  if (b.spent > 0) out.push(["Gastado ", money(b.spent), ""]);
   return out;
+}
+
+/** Totales de presupuesto y gastos (cada ítem cuenta una vez, aunque se vea en varios días). */
+export interface Budget {
+  /** Suma de los presupuestos. */
+  budget: number;
+  /** Suma de los gastos confirmados. */
+  spent: number;
+  /** Presupuesto de lo que todavía no se ha confirmado como gasto. */
+  pending: number;
+  /** Cómo va a terminar: lo gastado más lo pendiente. */
+  projected: number;
+  /** Cuántos ítems tienen presupuesto sin confirmar. */
+  pendingCount: number;
+}
+
+export function budgetOf(items: Item[]): Budget {
+  let budget = 0,
+    spent = 0,
+    pending = 0,
+    pendingCount = 0;
+  for (const it of items) {
+    budget += it.cost || 0;
+    if (it.spent != null) spent += it.spent;
+    else if (it.cost) {
+      pending += it.cost;
+      pendingCount++;
+    }
+  }
+  return { budget, spent, pending, projected: spent + pending, pendingCount };
 }
 
 /** Cómo usa una actividad un sitio: como lugar elegido o como una de sus opciones. */

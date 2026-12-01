@@ -26,7 +26,10 @@ export const items = sqliteTable("items", {
   notes: text("notes").notNull().default(""),
   phone: text("phone").notNull().default(""),
   ref: text("ref").notNull().default(""),
+  /** Presupuesto (COP). */
   cost: integer("cost"),
+  /** Gasto real confirmado (COP). null = todavía no se ha gastado. */
+  spent: integer("spent"),
   link: text("link").notNull().default(""),
   airline: text("airline").notNull().default(""),
   from: text("from").notNull().default(""),

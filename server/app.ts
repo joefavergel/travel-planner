@@ -53,6 +53,7 @@ const ItemIn = z.object({
   phone: z.string().max(80).default(""),
   ref: z.string().max(80).default(""),
   cost: z.number().int().min(0).nullable().default(null),
+  spent: z.number().int().min(0).nullable().default(null),
   link: z.string().max(500).default("").transform((u) => (u ? (safeUrl(u) ?? "") : "")),
   airline: z.string().max(60).default(""),
   from: z.string().max(3).default(""),

@@ -29,6 +29,13 @@
       "when": 1796091960631,
       "tag": "0003_day_transport_routes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796139690909,
+      "tag": "0004_item_spent",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { newItem } from "../../shared/trip";
-import type { Place } from "../../shared/types";
+import type { Item, Place } from "../../shared/types";
 import { newId } from "../../shared/util";
 import { candidateToPlace } from "../lib/places";
 import { useUI, type Candidate } from "../state/ui";
@@ -76,5 +76,15 @@ export function useTripActions() {
     [trip.items, m.saveItem],
   );
 
-  return { ...m, findSaved, saveCandidate, planPlace, planCandidate, addOption, chooseOption };
+  /** Cambia el presupuesto y/o el gasto de un ítem ya guardado (spent: null = sin confirmar). */
+  const setMoney = useCallback(
+    (itemId: string, patch: Partial<Pick<Item, "cost" | "spent">>) => {
+      const it = trip.items.find((i) => i.id === itemId);
+      if (!it) return;
+      m.saveItem.mutate({ ...it, ...patch }, { onError: (e) => useUI.getState().setError(e.message) });
+    },
+    [trip.items, m.saveItem],
+  );
+
+  return { ...m, findSaved, saveCandidate, planPlace, planCandidate, addOption, chooseOption, setMoney };
 }

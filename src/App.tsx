@@ -7,6 +7,7 @@ import { api, ApiError } from "./api/client";
 import { TripProvider, useTripData } from "./api/derived";
 import { useLiveSync, useTrip } from "./api/hooks";
 import { BackupModal } from "./components/BackupModal";
+import { BudgetPanel } from "./components/Budget";
 import { EditorDrawer } from "./components/EditorDrawer";
 import { Header, type Status } from "./components/Header";
 import { Icon } from "./components/icons";
@@ -14,6 +15,7 @@ import { TripMap } from "./components/map/TripMap";
 import { NotesBox } from "./components/NotesBox";
 import { SavedPlaces } from "./components/SavedPlaces";
 import { Timeline } from "./components/Timeline";
+import { budgetOf } from "./lib/itinerary";
 import { HAS_GOOGLE, STALE_MS, useFetchPlace } from "./lib/places";
 import { useUI } from "./state/ui";
 
@@ -53,6 +55,7 @@ function Shell() {
   const error = useUI((s) => s.error);
   const tab = useUI((s) => s.tab);
   const { trip } = useTripData();
+  const { pendingCount } = budgetOf(trip.items);
   const [backup, setBackup] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   useRefreshStalePlaces();
@@ -85,6 +88,14 @@ function Shell() {
             <button type="button" role="tab" aria-selected={tab === "sitios"} onClick={() => useUI.getState().setTab("sitios")}>
               Sitios guardados <span className="count">{trip.places.length}</span>
             </button>
+            <button type="button" role="tab" aria-selected={tab === "presupuesto"} onClick={() => useUI.getState().setTab("presupuesto")}>
+              Presupuesto
+              {pendingCount ? (
+                <span className="count" title="Por confirmar como gasto">
+                  {pendingCount}
+                </span>
+              ) : null}
+            </button>
           </div>
           <div className="scroll" ref={scrollRef}>
             {tab === "plan" ? (
@@ -92,8 +103,10 @@ function Shell() {
                 <Timeline scrollRef={scrollRef} />
                 <NotesBox />
               </>
-            ) : (
+            ) : tab === "sitios" ? (
               <SavedPlaces />
+            ) : (
+              <BudgetPanel />
             )}
             <div className="foot">
               <button type="button" className="linkbtn" onClick={() => setBackup(true)}>

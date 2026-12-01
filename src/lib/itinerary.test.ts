@@ -3,7 +3,7 @@ import { DEFAULT_FLIGHTS, blankItem, buildDays, continuesOn, isDay, newItem, nig
 import type { Place, Trip } from "../../shared/types";
 import { fmtDur } from "../../shared/util";
 import { catFromTypes } from "./geo";
-import { dayLegs, facts, onDay, whereAt, flightInfo, layoverAfter, modeAt, numbering, optionsOf, placeMap, sorted, unassignedPlaces, usage } from "./itinerary";
+import { budgetOf, dayLegs, facts, onDay, whereAt, flightInfo, layoverAfter, modeAt, numbering, optionsOf, placeMap, sorted, unassignedPlaces, usage } from "./itinerary";
 
 const place = (id: string): Place => ({
   id, googlePlaceId: null, name: id, lat: 12.5, lng: -81.7, approx: false, cat: "otro", primaryType: null, note: "", fetchedAt: null, createdAt: 0,
@@ -53,7 +53,26 @@ describe("itinerario", () => {
     expect(f[1]).toEqual(["", "3", " noches y 86 h en la isla"]);
     expect(f[2]).toEqual(["", "1", " actividad"]);
     expect(f[3]).toEqual(["", "1", " sitio sin asignar"]);
+    expect(f[4]).toEqual(["Presupuesto ", "$ 50.000", ""]);
+    expect(f).toHaveLength(5);
     expect(unassignedPlaces(trip).map((p) => p.id)).toEqual(["p2"]);
+  });
+
+  it("suma presupuesto, gastos y lo pendiente por confirmar", () => {
+    const items = [
+      blankItem({ id: "a", cost: 100000 }),
+      blankItem({ id: "b", cost: 50000, spent: 60000 }),
+      blankItem({ id: "c", spent: 20000 }),
+      blankItem({ id: "d", cost: 30000, spent: 0 }),
+      blankItem({ id: "e" }),
+    ];
+    expect(budgetOf(items)).toEqual({ budget: 180000, spent: 80000, pending: 100000, projected: 180000, pendingCount: 1 });
+    expect(budgetOf([])).toEqual({ budget: 0, spent: 0, pending: 0, projected: 0, pendingCount: 0 });
+    const trip: Trip = { places: [], items: [...DEFAULT_FLIGHTS, ...items], notes: "", transport: [] };
+    expect(facts(trip, new Date(2026, 10, 9)).slice(-2)).toEqual([
+      ["Presupuesto ", "$ 180.000", ""],
+      ["Gastado ", "$ 80.000", ""],
+    ]);
   });
 
   it("relaciona varias opciones con una actividad", () => {

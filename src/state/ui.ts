@@ -34,7 +34,7 @@ interface Pick {
 }
 
 interface UI {
-  tab: "plan" | "sitios";
+  tab: "plan" | "sitios" | "presupuesto";
   sel: string | null;
   /** quién pidió la selección: "map" desplaza la lista, "list" mueve el mapa. */
   selFrom: "map" | "list" | null;
@@ -53,7 +53,8 @@ interface UI {
   setTab(t: UI["tab"]): void;
   select(id: string | null, from?: "map" | "list"): void;
   setHot(id: string | null): void;
-  openEditor(item: Item, isNew: boolean): void;
+  /** `keepTab`: no cambiar a la pestaña Itinerario (al cerrar el editor se vuelve a la pestaña donde estaban). */
+  openEditor(item: Item, isNew: boolean, keepTab?: boolean): void;
   patchEditor(p: Partial<Item>): void;
   moveDraft(ll: { lat: number; lng: number } | null): void;
   closeEditor(): void;
@@ -86,7 +87,7 @@ export const useUI = create<UI>((set) => ({
   setTab: (tab) => set({ tab }),
   select: (sel, from = "list") => set({ sel, selFrom: from, selN: ++n, ...(from === "map" ? { tab: "plan" } : {}) }),
   setHot: (hot) => set((s) => (s.hot === hot ? s : { hot })),
-  openEditor: (item, isNew) => set({ editor: { item, isNew, moved: null }, candidate: null, tab: "plan" }),
+  openEditor: (item, isNew, keepTab = false) => set({ editor: { item, isNew, moved: null }, candidate: null, ...(keepTab ? {} : { tab: "plan" }) }),
   patchEditor: (p) => set((s) => (s.editor ? { editor: { ...s.editor, item: { ...s.editor.item, ...p }, moved: "placeId" in p ? null : s.editor.moved } } : s)),
   moveDraft: (moved) => set((s) => (s.editor ? { editor: { ...s.editor, moved } } : s)),
   closeEditor: () => set({ editor: null, pick: null }),

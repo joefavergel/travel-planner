@@ -85,6 +85,7 @@ export function normalizeBackup(raw: unknown, now = Date.now()): Trip {
         phone: str(it.phone, 80),
         ref: str(it.ref, 80),
         cost: num(it.cost),
+        spent: num(it.spent),
         link: safeUrl(it.link) ?? "",
         airline: str(it.airline, 60),
         from: str(it.from, 3),

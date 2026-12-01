@@ -172,6 +172,7 @@ export function blankItem(over: Partial<Item> = {}): Item {
     phone: "",
     ref: "",
     cost: null,
+    spent: null,
     link: "",
     airline: "",
     from: "",
