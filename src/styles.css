@@ -64,7 +64,7 @@ h1 em{font-style:normal;color:var(--accent)}
 .dnum{font:800 58px/.9 var(--display);color:var(--day);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .dmeta{display:grid;flex:1;min-width:0}
 .dow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.dtag{color:var(--muted);overflow-wrap:anywhere}
+.dtag{color:var(--muted);overflow-wrap:break-word}
 .add{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:1px dashed var(--day);color:var(--day);background:transparent;border-radius:999px;font-weight:600;white-space:nowrap}
 .add:hover{background:color-mix(in srgb,var(--day) 12%,transparent)}
 .add:disabled{opacity:.45;cursor:default}

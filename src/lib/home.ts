@@ -1,6 +1,7 @@
-import { CATS, continuesOn, isDay, nightsOf, type DayInfo } from "../../shared/trip";
+import { airport, CATS, continuesOn, isDay, nightsOf, type DayInfo } from "../../shared/trip";
 import type { Item, Place, RouteLeg, TravelMode } from "../../shared/types";
 import { fmtDur, isTime, money, safeUrl } from "../../shared/util";
+import { boundsOf } from "./geo";
 import { arrivesNextDay, flightInfo, optionsOf, type Fact, type Leg } from "./itinerary";
 
 /** Local date as YYYY-MM-DD (not UTC: in Colombia the UTC date changes at 19:00). */
@@ -11,6 +12,32 @@ export function localDay(d = new Date()): string {
 /** Day shown on load: today if it falls within the trip, otherwise the first day. */
 export function defaultDay(days: string[], today: string): string {
   return days.length && today >= days[0] && today <= days[days.length - 1] ? today : days[0];
+}
+
+/** How the map frames a day: one place, the bounds of its places (or airports), or the island / flights overview. */
+export type DayFrame =
+  | { kind: "point"; lat: number; lng: number; zoom: number }
+  | { kind: "bounds"; bounds: NonNullable<ReturnType<typeof boundsOf>>; maxZoom: number }
+  | { kind: "view"; view: "island" | "route" };
+
+export function dayFrame(list: Item[], places: Map<string, Place>, day: string): DayFrame {
+  const todays = list.filter((it) => it.day === day || continuesOn(it, day));
+  let pts = todays.flatMap((it) => {
+    const p = it.kind !== "flight" && it.placeId ? places.get(it.placeId) : null;
+    return p ? [{ lat: p.lat, lng: p.lng }] : [];
+  });
+  if (pts.length === 1) return { kind: "point", ...pts[0], zoom: 14 };
+  if (!pts.length)
+    pts = todays.flatMap((it) =>
+      it.kind === "flight" ? [it.from, it.to].map(airport).filter((a): a is NonNullable<typeof a> => !!a).map((a) => ({ lat: a.lat, lng: a.lng })) : [],
+    );
+  const b = boundsOf(pts);
+  if (!b) {
+    const arr = list.find((f) => f.kind === "flight" && f.to === "ADZ"),
+      dep = list.findLast((f) => f.kind === "flight" && f.from === "ADZ");
+    return { kind: "view", view: arr && dep && day >= arr.day && day <= dep.day ? "island" : "route" };
+  }
+  return { kind: "bounds", bounds: b, maxZoom: 14.5 };
 }
 
 /** Does the item have a row on that day? Its own day, a hotel's check-out day or a continuation day of a multi-day activity. */

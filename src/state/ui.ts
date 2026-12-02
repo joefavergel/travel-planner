@@ -50,7 +50,6 @@ interface UI {
   candidate: Candidate | null;
   pick: Pick | null;
   camera: Camera | null;
-  view: "island" | "route";
   error: string | null;
   screen: "home" | "budget";
   /** Day shown in the timeline. null only until Shell sets the default (readers use useSelectedDay). */
@@ -100,7 +99,6 @@ export const useUI = create<UI>((set) => ({
   candidate: null,
   pick: null,
   camera: null,
-  view: "island",
   error: null,
   screen: "home",
   day: null,
@@ -119,7 +117,7 @@ export const useUI = create<UI>((set) => ({
   startPick: (pick) => set({ pick, candidate: null }),
   stopPick: () => set({ pick: null }),
   focus: (c) => set({ camera: { ...c, n: ++n } as Camera }),
-  setView: (view) => set({ view, camera: { kind: "view", view, n: ++n } }),
+  setView: (view) => set({ camera: { kind: "view", view, n: ++n } }),
   setError: (error) => set({ error }),
   setScreen: (screen) => set({ screen }),
   selectDay: (day) => set((s) => ({ day, mapScope: "day", ...(s.overlay === "sheet" ? { overlay: "none", sheetId: null } : {}) })),

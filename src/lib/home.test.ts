@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { blankItem, buildDays, DAY_COLORS, DEFAULT_FLIGHTS, dayInfo, shortRangeLabel } from "../../shared/trip";
 import type { Item, Place, RouteLeg } from "../../shared/types";
-import { badgeOf, dayRows, defaultDay, fmtDist, legLabel, routeSummary, savedLabel, sheetFields, sheetHeader, showsOn, type SheetData } from "./home";
+import { badgeOf, dayFrame, dayRows, defaultDay, fmtDist, legLabel, routeSummary, savedLabel, sheetFields, sheetHeader, showsOn, type SheetData } from "./home";
 import { placeMap, type Leg } from "./itinerary";
 
 const place = (id: string, over: Partial<Place> = {}): Place => ({
@@ -19,6 +19,34 @@ describe("defaultDay", () => {
     expect(defaultDay(days, "2026-12-04")).toBe("2026-12-04");
     expect(defaultDay(days, "2026-12-05")).toBe("2026-12-05");
     expect(defaultDay(days, "2026-12-20")).toBe("2026-12-03");
+  });
+});
+
+describe("dayFrame", () => {
+  const flight = (day: string, from: string, to: string) => blankItem({ kind: "flight", day, time: "10:00", end: "12:00", from, to });
+  const list = [
+    flight("2026-12-03", "BGA", "BOG"),
+    blankItem({ day: "2026-12-03", placeId: "bga1" }),
+    blankItem({ day: "2026-12-03", placeId: "bga2" }),
+    flight("2026-12-04", "BOG", "ADZ"),
+    blankItem({ day: "2026-12-05", placeId: "beach" }),
+    flight("2026-12-08", "ADZ", "BOG"),
+  ];
+  const places = placeMap([
+    place("bga1", { lat: 7.1, lng: -73.1 }),
+    place("bga2", { lat: 7.2, lng: -73.0 }),
+    place("beach", { lat: 12.55, lng: -81.7 }),
+  ]);
+
+  it("frames the default day on load by its places, not the island overview", () => {
+    const day = defaultDay(["2026-12-03", "2026-12-04", "2026-12-05"], "2026-12-02");
+    expect(dayFrame(list, places, day)).toEqual({ kind: "bounds", bounds: { south: 7.1, north: 7.2, west: -73.1, east: -73.0 }, maxZoom: 14.5 });
+  });
+  it("zooms to a lone place, falls back to airports, then to the island or flights overview", () => {
+    expect(dayFrame(list, places, "2026-12-05")).toEqual({ kind: "point", lat: 12.55, lng: -81.7, zoom: 14 });
+    expect(dayFrame(list, places, "2026-12-04")).toMatchObject({ kind: "bounds", maxZoom: 14.5 });
+    expect(dayFrame(list, places, "2026-12-06")).toEqual({ kind: "view", view: "island" });
+    expect(dayFrame(list, places, "2026-12-10")).toEqual({ kind: "view", view: "route" });
   });
 });
 

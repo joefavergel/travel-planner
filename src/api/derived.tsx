@@ -1,9 +1,9 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { airport, buildDays, continuesOn, dayInfo, isDay, type DayInfo } from "../../shared/trip";
+import { airport, buildDays, dayInfo, isDay, type DayInfo } from "../../shared/trip";
 import type { Item, Place, Trip } from "../../shared/types";
 import { boundsOf } from "../lib/geo";
 import { useRoutes } from "./hooks";
-import { defaultDay, localDay } from "../lib/home";
+import { dayFrame, defaultDay, localDay } from "../lib/home";
 import { dayLegs, numbering, placeMap, sorted, usage, type Use } from "../lib/itinerary";
 import { useUI } from "../state/ui";
 
@@ -60,23 +60,9 @@ export function useDayLegs(day: string) {
 /** Frames a day on the map: its places, or its airports, or the overview. */
 export function focusDay(data: TripData, day: string) {
   const ui = useUI.getState();
-  const todays = data.list.filter((it) => it.day === day || continuesOn(it, day));
-  let pts = todays.flatMap((it) => {
-    const p = it.kind !== "flight" && it.placeId ? data.places.get(it.placeId) : null;
-    return p ? [{ lat: p.lat, lng: p.lng }] : [];
-  });
-  if (pts.length === 1) return ui.focus({ kind: "point", ...pts[0], zoom: 14 });
-  if (!pts.length)
-    pts = todays.flatMap((it) =>
-      it.kind === "flight" ? [it.from, it.to].map(airport).filter((a): a is NonNullable<typeof a> => !!a).map((a) => ({ lat: a.lat, lng: a.lng })) : [],
-    );
-  const b = boundsOf(pts);
-  if (!b) {
-    const arr = data.list.find((f) => f.kind === "flight" && f.to === "ADZ"),
-      dep = data.list.findLast((f) => f.kind === "flight" && f.from === "ADZ");
-    return ui.setView(arr && dep && day >= arr.day && day <= dep.day ? "island" : "route");
-  }
-  ui.focus({ kind: "bounds", bounds: b, maxZoom: 14.5 });
+  const f = dayFrame(data.list, data.places, day);
+  if (f.kind === "view") ui.setView(f.view);
+  else ui.focus(f);
 }
 
 /** Moves the map to an activity (or to a flight's path). `padRight`: pixels of the map hidden on the right. */

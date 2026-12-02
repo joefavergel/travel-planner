@@ -4,7 +4,7 @@ import { APIProvider } from "@vis.gl/react-google-maps";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTripActions } from "./api/actions";
 import { api, ApiError } from "./api/client";
-import { TripProvider, useTripData } from "./api/derived";
+import { focusDay, TripProvider, useSelectedDay, useTripData } from "./api/derived";
 import { useLiveSync, useTrip } from "./api/hooks";
 import { BudgetScreen } from "./components/BudgetScreen";
 import { EditorDrawer } from "./components/EditorDrawer";
@@ -54,7 +54,10 @@ function Shell() {
   const day = useUI((s) => s.day);
   const overlay = useUI((s) => s.overlay);
   const screen = useUI((s) => s.screen);
-  const { days } = useTripData();
+  const data = useTripData();
+  const { days } = data;
+  const selectedDay = useSelectedDay();
+  const framed = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   useRefreshStalePlaces();
 
@@ -62,6 +65,13 @@ function Shell() {
   useEffect(() => {
     if (!day || !days.some((d) => d.d === day)) useUI.setState({ day: defaultDay(days.map((d) => d.d), localDay()) });
   }, [day, days]);
+
+  // Frame the day shown on load, once (later the day cards and the map controls move the camera).
+  useEffect(() => {
+    if (framed.current) return;
+    framed.current = true;
+    focusDay(data, selectedDay);
+  }, [data, selectedDay]);
 
   // Esc closes the open overlay. Events a component already stopped (e.g. the amount form) never get here.
   useEffect(() => {

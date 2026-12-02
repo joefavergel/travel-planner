@@ -591,8 +591,9 @@ function AccountButton() {
   );
 }
 
+/** Pressed only while the camera shows that overview (none when a day or an item is framed). Before any camera request the map opens on the island. */
 function ViewToggle() {
-  const view = useUI((s) => s.view);
+  const view = useUI((s) => (!s.camera ? "island" : s.camera.kind === "view" ? s.camera.view : null));
   return (
     <div className="seg" role="group" aria-label="Vista del mapa">
       <button type="button" aria-pressed={view === "island"} onClick={() => useUI.getState().setView("island")}>
