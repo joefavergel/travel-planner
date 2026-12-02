@@ -2,9 +2,9 @@ import { useDroppable } from "@dnd-kit/core";
 import { useEffect, useRef, useState } from "react";
 import { CATS, continuesOn, dayDiff, isDay, KIND_LABEL, newItem, nightsOf, type DayInfo } from "../../shared/trip";
 import { ITEM_KINDS, type Item, type ItemKind } from "../../shared/types";
-import { fmtDur, isTime, newId, safeUrl } from "../../shared/util";
+import { fmtDur, isTime, money, newId, safeUrl } from "../../shared/util";
 import { focusItem, useTripData } from "../api/derived";
-import { arrivesNextDay, flightInfo, layoverAfter, optionsOf } from "../lib/itinerary";
+import { arrivesNextDay, dayTotal, flightInfo, layoverAfter, optionsOf } from "../lib/itinerary";
 import { useUI } from "../state/ui";
 import { MoneyChips } from "./Budget";
 import { Icon, KIND_ICON } from "./icons";
@@ -161,7 +161,21 @@ function DaySection({ d, rows }: { d: DayInfo; rows: Entry[] }) {
           <p className="empty">Nada planeado todavía. Arrastra aquí un sitio guardado.</p>
         )}
       </div>
+      <DayTotal day={d.d} />
     </section>
+  );
+}
+
+/** End of the day: the budget, or the spending from the day itself on (in red while something is unconfirmed). */
+function DayTotal({ day }: { day: string }) {
+  const { list } = useTripData();
+  const t = dayTotal(list, day);
+  if (!t) return null;
+  return (
+    <footer className={"dtotal" + (t.pending ? " pending" : "")}>
+      <span>{t.past ? (t.pending ? "Gastado (por confirmar)" : "Gastado") : "Presupuesto"}</span>
+      <b>{money(t.amount)}</b>
+    </footer>
   );
 }
 
