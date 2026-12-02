@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ItemKind, TravelMode } from "../../shared/types";
 
 const P = {
@@ -33,6 +34,37 @@ export function Icon({ name, className = "i" }: { name: IconName; className?: st
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
       <path d={P[name]} />
+    </svg>
+  );
+}
+
+/** Stroke icons of the design (paths from Main.dc.html and Presupuesto.dc.html where they exist). */
+const S = {
+  sliders: (
+    <>
+      <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
+      <circle cx="15" cy="6" r="2" />
+      <circle cx="9" cy="12" r="2" />
+      <circle cx="17" cy="18" r="2" />
+    </>
+  ),
+  chart: <path d="M3 3v18h18M7 15l4-4 3 3 5-6" />,
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </>
+  ),
+  back: <path d="M15 18l-6-6 6-6" />,
+  minus: <path d="M5 12h14" />,
+} satisfies Record<string, ReactNode>;
+
+export type StrokeName = keyof typeof S;
+
+export function Stroke({ name }: { name: StrokeName }) {
+  return (
+    <svg className="i s" viewBox="0 0 24 24" aria-hidden="true">
+      {S[name]}
     </svg>
   );
 }

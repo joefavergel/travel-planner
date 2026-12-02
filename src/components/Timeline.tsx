@@ -1,17 +1,27 @@
 import { useDroppable } from "@dnd-kit/core";
-import { useEffect, useRef, useState } from "react";
-import { CATS, continuesOn, dayDiff, isDay, KIND_LABEL, newItem, nightsOf, type DayInfo } from "../../shared/trip";
-import { ITEM_KINDS, type Item, type ItemKind } from "../../shared/types";
-import { fmtDur, isTime, money, newId, safeUrl } from "../../shared/util";
-import { focusItem, useSelectedDay, useTripData } from "../api/derived";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { CATS, dayDiff, isDay, KIND_LABEL, newItem, nightsOf, type DayInfo } from "../../shared/trip";
+import { ITEM_KINDS, type ItemKind } from "../../shared/types";
+import { fmtDur, isTime, money, newId } from "../../shared/util";
+import { focusItem, useDayLegs, useSelectedDay, useTripData } from "../api/derived";
+import { badgeOf, dayRows, entryKey, legLabel, rowTitle, type Entry } from "../lib/home";
 import { arrivesNextDay, dayTotal, flightInfo, layoverAfter, optionsOf } from "../lib/itinerary";
 import { useUI } from "../state/ui";
-import { MoneyChips } from "./Budget";
+import { ConfirmSpend } from "./Budget";
 import { Icon, KIND_ICON } from "./icons";
-import { savedToCandidate } from "./PlaceSearch";
 import { TransportMenu } from "./TransportMenu";
 
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Width of the activity sheet, which covers the right of the map on the two-column layout. */
+const SHEET_W = 460;
+
+/** Pixels of the map the sheet will hide (0 on the stacked layout, where the sheet is full screen). */
+function sheetPad() {
+  if (!window.matchMedia("(min-width: 861px)").matches) return 0;
+  const w = document.querySelector(".mapwrap")?.clientWidth ?? 0;
+  return Math.min(SHEET_W, Math.max(0, w - 160));
+}
 
 export function Timeline({ scrollRef }: { scrollRef: React.RefObject<HTMLDivElement | null> }) {
   const data = useTripData();
@@ -39,35 +49,6 @@ export function Timeline({ scrollRef }: { scrollRef: React.RefObject<HTMLDivElem
       <DaySection d={data.day(day)} rows={dayRows(data.list, day)} />
     </div>
   );
-}
-
-/**
- * A row of the day. Hotels appear twice: at check-in and at check-out.
- * Multi-day activities appear in full on their first day and as a continuation on the others.
- */
-interface Entry {
-  it: Item;
-  out?: boolean;
-  /** Day on which the continuation of a multi-day activity is shown. */
-  cont?: string;
-}
-
-/**
- * A day's rows in time order; a hotel check-out is sorted by its check-out time.
- * An activity's continuation goes first, except on the last day, where it is sorted by its end time.
- */
-function dayRows(list: Item[], day: string): Entry[] {
-  const key = (e: Entry) => {
-    if (e.cont) return e.cont === e.it.endDay && isTime(e.it.end) ? e.it.end : "00:00";
-    const t = e.out ? e.it.end : e.it.time;
-    return isTime(t) ? t : "99:99";
-  };
-  const rows: Entry[] = [
-    ...list.filter((it) => it.day === day).map((it) => ({ it })),
-    ...list.filter((it) => it.kind === "hotel" && it.endDay === day).map((it) => ({ it, out: true })),
-    ...list.filter((it) => continuesOn(it, day)).map((it) => ({ it, cont: day })),
-  ];
-  return rows.sort((a, b) => key(a).localeCompare(key(b)));
 }
 
 const KIND_HINT: Record<ItemKind, string> = {
@@ -126,8 +107,15 @@ function AddMenu({ day }: { day: string }) {
 }
 
 function DaySection({ d, rows }: { d: DayInfo; rows: Entry[] }) {
-  const data = useTripData();
   const { setNodeRef, isOver } = useDroppable({ id: "daysec:" + d.d, data: { day: d.d } });
+  const { legs, routes } = useDayLegs(d.d);
+  // Leg rows: only legs with a mode and a route found.
+  const legRows = legs.flatMap((l, i) => {
+    const r = routes?.[i];
+    return l.mode && r ? [{ after: l.after, text: legLabel(r, l.mode) }] : [];
+  });
+  const keys = new Set(rows.map(entryKey));
+  const legsAfter = (key: string) => legRows.filter((l) => l.after === key).map((l, i) => <LegRow key={key + ":leg" + i} text={l.text} />);
   return (
     <section ref={setNodeRef} className={"day" + (isOver ? " drop" : "")} id={"day-" + d.d} style={{ ["--day" as string]: d.c }}>
       <header>
@@ -140,24 +128,33 @@ function DaySection({ d, rows }: { d: DayInfo; rows: Entry[] }) {
         <AddMenu day={d.d} />
       </header>
       <div className="rows">
+        {/* A leg whose start row is not on this day (a flight that lands after midnight) goes first. */}
+        {legRows.filter((l) => !keys.has(l.after)).map((l, i) => (
+          <LegRow key={"pre:leg" + i} text={l.text} />
+        ))}
         {rows.length ? (
-          rows.map(({ it, out, cont }) =>
-            it.kind === "flight" ? (
-              <FlightRow key={it.id} it={it} list={data.list} />
-            ) : it.kind === "hotel" ? (
-              <HotelRow key={it.id + (out ? ":out" : ":in")} it={it} out={out} />
-            ) : cont ? (
-              <ActivityContRow key={it.id + ":cont"} it={it} day={cont} />
-            ) : (
-              <ActivityRow key={it.id} it={it} />
-            ),
-          )
+          rows.map((e) => (
+            <Fragment key={entryKey(e)}>
+              <Row e={e} />
+              {legsAfter(entryKey(e))}
+            </Fragment>
+          ))
         ) : (
           <p className="empty">Nada planeado todavía. Arrastra aquí un sitio guardado.</p>
         )}
       </div>
       <DayTotal day={d.d} />
     </section>
+  );
+}
+
+function LegRow({ text }: { text: React.ReactNode }) {
+  return (
+    <div className="leg">
+      <span />
+      <span className="ring" />
+      <span>{text}</span>
+    </div>
   );
 }
 
@@ -168,260 +165,173 @@ function DayTotal({ day }: { day: string }) {
   if (!t) return null;
   return (
     <footer className={"dtotal" + (t.pending ? " pending" : "")}>
-      <span>{t.past ? (t.pending ? "Gastado (por confirmar)" : "Gastado") : "Presupuesto"}</span>
+      <span>{t.past ? (t.pending ? "Gastado (por confirmar)" : "Gastado") : "Presupuesto del día"}</span>
       <b>{money(t.amount)}</b>
     </footer>
   );
 }
 
-function useRowProps(it: Item) {
+/** Pre-label, subline and times of a row (see the rows table of the phase 1 spec). */
+function useRowText(e: Entry) {
   const data = useTripData();
+  const { it } = e;
+  const when = (d: string) => `${data.day(d).long} ${data.day(d).n}`;
+  const t = (x: string) => (isTime(x) ? x : "—");
+  if (it.kind === "flight") {
+    const fi = flightInfo(it);
+    return {
+      pre: "",
+      sub: fi?.dur && fi.dur > 0 ? "En el aire " + fmtDur(fi.dur) : "",
+      time: t(it.time),
+      end: isTime(it.end) ? it.end + (arrivesNextDay(it) ? " (+1)" : "") : "",
+    };
+  }
+  if (it.kind === "hotel") {
+    if (e.out) return { pre: "Salida", sub: `Check-out · llegaron el ${when(it.day)}`, time: t(it.end), end: "" };
+    const n = nightsOf(it);
+    const leave = isDay(it.endDay) ? ` · salen el ${when(it.endDay)}${isTime(it.end) ? " a las " + it.end : ""}` : "";
+    return { pre: "Llegada", sub: `${n} ${n === 1 ? "noche" : "noches"}${leave}`, time: t(it.time), end: "" };
+  }
+  if (e.cont) {
+    const last = e.cont === it.endDay;
+    return {
+      pre: last ? "Termina" : "Continúa",
+      sub: last ? `Empezó el ${when(it.day)}` : `Día ${dayDiff(it.day, e.cont) + 1} de ${dayDiff(it.day, it.endDay) + 1} · empezó el ${when(it.day)}`,
+      time: last ? t(it.end) : "—",
+      end: "",
+    };
+  }
+  const p = it.placeId ? data.places.get(it.placeId) : undefined;
+  const multi = isDay(it.endDay);
+  const span = multi ? `${dayDiff(it.day, it.endDay) + 1} días · hasta el ${when(it.endDay)}${isTime(it.end) ? " a las " + it.end : ""}` : "";
+  const where = p ? p.name : optionsOf(it, data.places).length ? "Por decidir" : "";
+  return {
+    pre: "",
+    sub: [where, span].filter(Boolean).join(" · "),
+    approx: !!p?.approx,
+    time: t(it.time),
+    end: !multi && isTime(it.end) ? it.end : "",
+  };
+}
+
+function Row({ e }: { e: Entry }) {
+  const data = useTripData();
+  const { it } = e;
   const sel = useUI((s) => s.sel === it.id);
   const hot = useUI((s) => s.hot === it.id);
-  const choose = () => {
-    useUI.getState().select(it.id, "list");
-    focusItem(data, it.id);
-  };
-  return {
-    sel,
-    props: {
-      "data-id": it.id,
-      tabIndex: 0,
-      onClick: (e: React.MouseEvent) => {
-        if ((e.target as HTMLElement).closest("a,button,input,form")) return;
-        choose();
-      },
-      onKeyDown: (e: React.KeyboardEvent) => {
-        if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
-          e.preventDefault();
-          choose();
-        }
-      },
-      onMouseEnter: () => useUI.getState().setHot(it.id),
-      className: (hot ? " hot" : "") + (sel ? " sel" : ""),
-    },
-  };
-}
-
-function EditButton({ it }: { it: Item }) {
-  return (
-    <button type="button" className="edit" aria-label={"Editar " + (it.title || "actividad")} onClick={() => useUI.getState().openEditor({ ...it }, false)}>
-      <Icon name="edit" />
-    </button>
-  );
-}
-
-function Chips({ it }: { it: Item }) {
-  const out: React.ReactNode[] = [];
-  if (it.kind === "act" && CATS[it.cat]) out.push(<span className="chip" key="c">{CATS[it.cat]}</span>);
-  if (it.cost || it.spent != null) out.push(<MoneyChips key="$" it={it} />);
-  if (it.ref) out.push(<span className="chip" key="r">Reserva {it.ref}</span>);
-  if (it.phone) out.push(<span className="chip" key="t">Tel. {it.phone}</span>);
-  const u = safeUrl(it.link);
-  if (u)
-    out.push(
-      <span className="chip" key="l">
-        <a href={u} target="_blank" rel="noopener noreferrer">
-          Abrir enlace
-        </a>
+  const [confirming, setConfirming] = useState(false);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const text = useRowText(e);
+  if (it.kind === "flight" && !flightInfo(it)) return null;
+  const title = rowTitle(it, data.places);
+  const badge = badgeOf(e, data.nums, data.places);
+  // The row that carries the amounts: a flight, a hotel's check-in, an activity's first day.
+  const main = !e.out && !e.cont;
+  const canConfirm = main && !!it.cost && it.cost > 0 && it.spent == null;
+  const chips: React.ReactNode[] = [];
+  if (main && it.kind === "act" && CATS[it.cat]) chips.push(<span key="c" className="chip">{CATS[it.cat]}</span>);
+  if (main && it.spent != null)
+    chips.push(
+      <span key="$" className="chip spent">
+        Gastado {money(it.spent)}
       </span>,
     );
-  return out.length ? <div className="chips">{out}</div> : null;
-}
+  else if (main && it.cost)
+    chips.push(
+      <span key="$" className="chip">
+        Presupuesto {money(it.cost)}
+      </span>,
+    );
+  if (main && it.kind === "act")
+    for (const o of optionsOf(it, data.places))
+      if (!o.chosen)
+        chips.push(
+          <span key={"o" + o.p.id} className="chip opt">
+            {o.letter} {o.p.name}
+          </span>,
+        );
 
-function FlightRow({ it, list }: { it: Item; list: Item[] }) {
-  const { day } = useTripData();
-  const { props } = useRowProps(it);
-  const fi = flightInfo(it);
-  if (!fi) return null;
-  const lay = layoverAfter(it, list);
+  const open = () => {
+    const ui = useUI.getState();
+    ui.select(it.id, "list");
+    focusItem(data, it.id, sheetPad());
+    ui.openSheet(it.id);
+  };
+  const doneConfirm = () => {
+    setConfirming(false);
+    confirmRef.current?.focus();
+  };
+
   return (
     <>
-      <article {...props} className={"row flight" + props.className}>
-        <div className="t">{isTime(it.time) ? it.time : "—"}</div>
-        <div className="badge">
-          <Icon name="plane" className="" />
+      <div className={"row" + (hot ? " hot" : "") + (sel ? " sel" : "")} data-id={it.id} onMouseEnter={() => useUI.getState().setHot(it.id)}>
+        <div className="t">
+          {text.time}
+          {text.end ? <small>{text.end}</small> : null}
         </div>
-        <div className="body">
-          <div className="strip">
-            <span className="code">
-              {it.from}
-              <span className="city">
-                {fi.a.city} · {it.time}
-              </span>
-            </span>
-            <span className="wire">
-              <Icon name="plane" className="" />
-            </span>
-            <span className="code">
-              {it.to}
-              <span className="city">
-                {fi.b.city} · {it.end}
-                {arrivesNextDay(it) ? " (+1)" : ""}
-              </span>
-            </span>
-          </div>
-          <p className="where">
-            {fi.dur != null && fi.dur > 0 ? "En el aire " + fmtDur(fi.dur) : "Vuelo"}
-            {it.airline ? " · " + it.airline : ""}
-          </p>
-          <Chips it={it} />
-          {it.notes ? <p className="notes">{it.notes}</p> : null}
-        </div>
-        <EditButton it={it} />
-      </article>
-      {lay ? (
-        <div className="lay">
-          <span />
-          <span className="dot" />
-          <span>
-            Escala en {fi.b.city} de <b>{fmtDur(lay.m)}</b>
-            {lay.overnight ? `: pasan la noche en el aeropuerto y salen a las ${lay.next.time} del ${day(lay.next.day).long}` : ""}
+        <div className="rail">
+          <span className={"badge" + (badge.filled ? "" : " hollow") + (badge.approx ? " approx" : "")}>
+            {badge.icon ? <Icon name={badge.icon} className="" /> : badge.text}
           </span>
         </div>
-      ) : null}
+        <div className="content">
+          <button type="button" className="open" onClick={open}>
+            <span className="tl">
+              {text.pre ? <span className="pre">{text.pre}</span> : null}
+              <b>{title}</b>
+            </span>
+            {text.sub ? (
+              <span className="sub">
+                {text.sub}
+                {text.approx ? (
+                  <span className="tagx" title="Ubicación aproximada: ábrela y arrastra el pin para ajustarla">
+                    aprox.
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+            {chips.length ? <span className="chips">{chips}</span> : null}
+          </button>
+          {confirming ? <ConfirmSpend it={it} onDone={doneConfirm} /> : null}
+        </div>
+        <div className="acts">
+          <button type="button" className="edit" aria-label={"Editar " + title} onClick={() => useUI.getState().openEditor({ ...it }, false)}>
+            <Icon name="edit" />
+          </button>
+          {canConfirm ? (
+            <button
+              ref={confirmRef}
+              type="button"
+              className="edit ok"
+              aria-label={"Confirmar gasto de " + title}
+              title="Confirmar gasto"
+              aria-expanded={confirming}
+              onClick={() => setConfirming((c) => !c)}
+            >
+              <Icon name="check" />
+            </button>
+          ) : null}
+        </div>
+      </div>
+      {it.kind === "flight" ? <Layover e={e} /> : null}
     </>
   );
 }
 
-function HotelRow({ it, out }: { it: Item; out?: boolean }) {
-  const data = useTripData();
-  const { props } = useRowProps(it);
-  const p = it.placeId ? data.places.get(it.placeId) : undefined;
-  const n = nightsOf(it);
-  const t = out ? it.end : it.time;
-  const other = data.day(out ? it.day : it.endDay);
+/** Layover after a flight: the next flight leaving from the arrival airport. */
+function Layover({ e }: { e: Entry }) {
+  const { list, day } = useTripData();
+  const fi = flightInfo(e.it);
+  const lay = layoverAfter(e.it, list);
+  if (!fi || !lay) return null;
   return (
-    <article {...props} className={"row hotel" + (out ? " out" : "") + props.className}>
-      <div className="t">{isTime(t) ? t : "—"}</div>
-      <div className={"badge" + (out ? " noplace" : "")}>
-        <Icon name="bed" className="" />
-      </div>
-      <div className="body">
-        <h3>
-          <span className="phase">{out ? "Salida" : "Llegada"}</span> {it.title || p?.name || "Hotel"}
-        </h3>
-        <p className="where">
-          {out
-            ? `Check-out${isTime(it.end) ? " a las " + it.end : ""} · llegaron el ${other.long} ${other.n}`
-            : `${n} ${n === 1 ? "noche" : "noches"} · salen el ${other.long} ${other.n}${isTime(it.end) ? " a las " + it.end : ""}`}
-        </p>
-        {!out && p && p.name !== it.title ? (
-          <p className="where">
-            <Icon name="pin" className="" />
-            <span>{p.name}</span>
-          </p>
-        ) : null}
-        {out ? null : (
-          <>
-            <Chips it={it} />
-            {it.notes ? <p className="notes">{it.notes}</p> : null}
-          </>
-        )}
-      </div>
-      <EditButton it={it} />
-    </article>
-  );
-}
-
-function ActivityRow({ it }: { it: Item }) {
-  const data = useTripData();
-  const { props } = useRowProps(it);
-  const p = it.placeId ? data.places.get(it.placeId) : undefined;
-  const opts = optionsOf(it, data.places);
-  const last = isDay(it.endDay) ? data.day(it.endDay) : null;
-  return (
-    <article {...props} className={"row act" + props.className}>
-      <div className="t">
-        {isTime(it.time) ? it.time : "—"}
-        {last ? <small>{dayDiff(it.day, it.endDay) + 1} días</small> : isTime(it.end) ? <small>a {it.end}</small> : null}
-      </div>
-      {p ? (
-        <div className={"badge" + (p.approx ? " approx" : "")}>{data.nums[it.id]}</div>
-      ) : opts.length ? (
-        <div className="badge noplace" title={`${opts.length} opciones, falta elegir`}>
-          ?
-        </div>
-      ) : (
-        <div className="badge noplace" title="Sin ubicación en el mapa">
-          ·
-        </div>
-      )}
-      <div className="body">
-        <h3>{it.title || "Sin título"}</h3>
-        {last ? (
-          <p className="where">
-            Hasta el {last.long} {last.n}
-            {isTime(it.end) ? " a las " + it.end : ""}
-          </p>
-        ) : null}
-        {p ? (
-          <p className="where">
-            <Icon name="pin" className="" />
-            <span>{p.name}</span>
-            {p.approx ? (
-              <span className="tagx" title="Ubicación aproximada: ábrela y arrastra el pin para ajustarla">
-                aprox.
-              </span>
-            ) : null}
-          </p>
-        ) : null}
-        {opts.length ? (
-          <div className="opts">
-            <span className="optl">{p ? "Otras opciones" : "Por decidir"}</span>
-            {opts.map((o) => (
-              <button
-                key={o.p.id}
-                type="button"
-                className={"opt" + (o.chosen ? " chosen" : "")}
-                title={o.chosen ? "Elegido" : "Ver en el mapa"}
-                onClick={() => {
-                  const ui = useUI.getState();
-                  ui.select(it.id, "list");
-                  ui.setCandidate(savedToCandidate(o.p));
-                  ui.focus({ kind: "point", lat: o.p.lat, lng: o.p.lng, zoom: 15 });
-                }}
-              >
-                <i>{o.chosen ? "✓" : o.letter}</i>
-                {o.p.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <Chips it={it} />
-        {it.notes ? <p className="notes">{it.notes}</p> : null}
-      </div>
-      <EditButton it={it} />
-    </article>
-  );
-}
-
-/** Continuation of a multi-day activity (from the second day to the last). */
-function ActivityContRow({ it, day }: { it: Item; day: string }) {
-  const data = useTripData();
-  const { props } = useRowProps(it);
-  const p = it.placeId ? data.places.get(it.placeId) : undefined;
-  const isLast = day === it.endDay;
-  const start = data.day(it.day);
-  const last = data.day(it.endDay);
-  return (
-    <article {...props} className={"row act cont" + props.className}>
-      <div className="t">{isLast && isTime(it.end) ? it.end : "—"}</div>
-      <div className="badge noplace">{p ? data.nums[it.id] : "·"}</div>
-      <div className="body">
-        <h3>
-          <span className="phase">
-            {isLast ? "Termina" : `Día ${dayDiff(it.day, day) + 1} de ${dayDiff(it.day, it.endDay) + 1}`}
-          </span>{" "}
-          {it.title || "Sin título"}
-        </h3>
-        <p className="where">
-          {isLast
-            ? `${isTime(it.end) ? "Termina a las " + it.end : "Último día"} · empezó el ${start.long} ${start.n}`
-            : `Empezó el ${start.long} ${start.n} · termina el ${last.long} ${last.n}`}
-        </p>
-      </div>
-      <EditButton it={it} />
-    </article>
+    <LegRow
+      text={
+        <>
+          Escala en {fi.b.city} de <b>{fmtDur(lay.m)}</b>
+          {lay.overnight ? `: pasan la noche en el aeropuerto y salen a las ${lay.next.time} del ${day(lay.next.day).long}` : ""}
+        </>
+      }
+    />
   );
 }

@@ -66,6 +66,23 @@ function AmountForm({
   );
 }
 
+/** Confirms an unconfirmed budget as spend: the amount comes prefilled with the budget. */
+export function ConfirmSpend({ it, onDone }: { it: Item; onDone: () => void }) {
+  const { setMoney } = useTripActions();
+  return (
+    <AmountForm
+      label="Gasto real en pesos"
+      initial={it.spent ?? it.cost}
+      submit="Confirmar"
+      onSave={(n) => {
+        setMoney(it.id, { spent: n });
+        onDone();
+      }}
+      onCancel={onDone}
+    />
+  );
+}
+
 type Editing = "cost" | "spent" | null;
 
 const KIND_PLURAL: Record<ItemKind, string> = { flight: "Vuelos", hotel: "Hoteles", act: "Actividades" };

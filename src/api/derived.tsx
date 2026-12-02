@@ -2,8 +2,9 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { airport, buildDays, continuesOn, dayInfo, isDay, type DayInfo } from "../../shared/trip";
 import type { Item, Place, Trip } from "../../shared/types";
 import { boundsOf } from "../lib/geo";
+import { useRoutes } from "./hooks";
 import { defaultDay, localDay } from "../lib/home";
-import { numbering, placeMap, sorted, usage, type Use } from "../lib/itinerary";
+import { dayLegs, numbering, placeMap, sorted, usage, type Use } from "../lib/itinerary";
 import { useUI } from "../state/ui";
 
 export interface TripData {
@@ -43,6 +44,17 @@ export function useSelectedDay(): string {
   const { days } = useTripData();
   const d = useUI((s) => s.day);
   return d && days.some((x) => x.d === d) ? d : defaultDay(days.map((x) => x.d), localDay());
+}
+
+/**
+ * A day's legs and their routes. The map, the timeline and the route card all use this hook,
+ * so they build the same query key and share one cached Routes request.
+ */
+export function useDayLegs(day: string) {
+  const { list, places, trip } = useTripData();
+  const editingId = useUI((s) => s.editor?.item.id);
+  const legs = dayLegs(list, places, day, trip.transport, editingId);
+  return { legs, routes: useRoutes(legs).data };
 }
 
 /** Frames a day on the map: its places, or its airports, or the overview. */
