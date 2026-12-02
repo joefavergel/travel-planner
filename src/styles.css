@@ -150,8 +150,24 @@ input[type=date]{cursor:pointer;min-width:0}
 #map.picking *{cursor:crosshair !important}
 .nomap{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--ink)}
 .overlay{position:absolute;z-index:500;display:flex;gap:8px}
-.ov-top{top:12px;left:12px;right:12px;align-items:flex-start;pointer-events:none}
-.ov-top>*{pointer-events:auto}
+.ov-search{top:16px;left:20px;right:88px}
+.ov-search .search{max-width:none}
+.ov-search .search .box{height:48px;gap:10px;padding:0 14px;border-radius:14px;box-shadow:var(--shadow-float)}
+.ov-controls{top:76px;left:20px;right:88px;flex-wrap:wrap;align-items:flex-start;pointer-events:none}
+.ov-controls>*{pointer-events:auto}
+.avatar{position:absolute;z-index:500;top:16px;right:20px;width:50px;height:50px;border-radius:50%;border:2px solid var(--ink);background:var(--surface-3);color:var(--ink);display:grid;place-items:center;box-shadow:var(--shadow-float)}
+.avatar svg.i{width:22px;height:22px}
+.routecard{position:absolute;z-index:500;left:20px;bottom:20px;max-width:min(300px,calc(100% - 120px));display:grid;gap:2px;padding:10px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;box-shadow:var(--shadow-float)}
+.routecard b{display:flex;align-items:center;gap:8px}
+.routecard b::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--day)}
+.routecard span{color:var(--muted)}
+.fabs{position:absolute;z-index:500;right:20px;bottom:20px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.fab{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);color:var(--ok-fg);display:grid;place-items:center;box-shadow:var(--shadow-float)}
+.fab svg.i{width:22px;height:22px}
+.zoom{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2);box-shadow:var(--shadow-float)}
+.zoom button{width:52px;height:46px;border:0;background:none;color:var(--ink);font:600 22px/1 var(--body)}
+.zoom button+button{border-top:1px solid var(--line)}
+.zoom button:hover,.fab:hover{background:var(--surface-3)}
 .search{position:relative;flex:1;max-width:400px}
 .search .box{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:0 10px;box-shadow:var(--shadow-float)}
 .search .box:focus-within{border-color:var(--ink)}
@@ -170,21 +186,19 @@ input[type=date]{cursor:pointer;min-width:0}
 .res span{font-size:12px;color:var(--muted-2);overflow-wrap:anywhere}
 .res.act b{color:var(--accent)}
 .resmsg{margin:6px 8px;font-size:13px;color:var(--muted-2)}
-.seg{display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-float);overflow:hidden;margin-left:auto}
-.dayfilter{--day:var(--ink);width:auto;margin-left:auto;padding:9px 10px;border-radius:12px;box-shadow:var(--shadow-float);font-weight:600;font-size:13.5px}
-.dayfilter.on{border:2px solid var(--day);color:var(--day)}
-.dayfilter+.seg{margin-left:0}
-.seg button{border:0;background:transparent;padding:10px 12px;font-weight:600;font-size:13.5px;white-space:nowrap}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button:hover{background:var(--paper)}
-.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
-.ov-pick{top:64px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:999px;padding:7px 8px 7px 14px;align-items:center;font-size:13.5px;box-shadow:var(--shadow-float);white-space:nowrap;max-width:calc(100% - 24px)}
+.seg{display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow-float)}
+.seg button{height:40px;border:0;background:transparent;padding:0 14px;font-size:14px;white-space:nowrap;color:var(--ink)}
+.seg button:hover{background:var(--surface-3)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:700}
+.seg button.dayseg[aria-pressed="true"]{background:var(--day);color:var(--on-day)}
+.ov-pick{top:128px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:999px;padding:7px 8px 7px 14px;align-items:center;font-size:13.5px;box-shadow:var(--shadow-float);white-space:nowrap;max-width:calc(100% - 24px)}
 .ov-pick button{border:0;border-radius:999px;background:var(--paper);color:var(--ink);padding:3px 10px;font-weight:600;font-size:12.5px}
 .ov-note{left:12px;bottom:34px;max-width:min(360px,calc(100% - 80px));align-items:center;gap:4px;background:color-mix(in srgb,var(--surface-2) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:5px 4px 5px 10px;font-size:12px;color:var(--muted-2);box-shadow:var(--shadow-float)}
 
 /* pins (AdvancedMarker) */
 .pin{--c:var(--muted-2);width:30px;height:30px;border-radius:50%;background:var(--c);color:var(--on-day);display:grid;place-items:center;font:700 13px/1 var(--body);font-variant-numeric:tabular-nums;border:2.5px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .15s}
 .pin.approx{border-style:dashed}
+.pin.hotel{border-radius:10px}
 .pin.hot,.pin.sel{transform:scale(1.28)}
 .pin.sel{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 40%,transparent),0 2px 8px rgba(0,0,0,.4)}
 .pin.draft{background:var(--ink);color:var(--c);border-color:var(--c);cursor:grab}
@@ -205,15 +219,19 @@ input[type=date]{cursor:pointer;min-width:0}
   h1{font-size:26px}
   .head{padding:12px 16px 10px}
   .day{padding:0 16px}
-  .seg button{padding:10px 9px}
-  .ov-top{flex-wrap:wrap}
-  .ov-top .search{flex-basis:100%;max-width:none}
+  .seg button{padding:0 10px}
+  .ov-search{top:12px;left:12px;right:72px}
+  .avatar{top:12px;right:12px}
+  .ov-controls{top:70px;left:12px;right:12px}
+  .ov-pick{top:120px}
+  .routecard{left:12px;bottom:12px}
+  .fabs{right:12px;bottom:12px;gap:8px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;scroll-behavior:auto !important}}
 
 /* ================= new in the web app ================= */
 .pin{cursor:pointer}
-.pin.saved{--c:var(--muted-2);background:var(--surface-2);color:var(--muted-2);border:2.5px solid var(--muted-2);width:22px;height:22px}
+.pin.saved{--c:var(--muted-2);padding:0;background:var(--surface-2);color:var(--muted-2);border:2.5px solid var(--muted-2);width:22px;height:22px}
 .pin.saved svg{width:12px;height:12px}
 .pin.saved.hot,.pin.saved.sel{--c:var(--accent);border-color:var(--accent);color:var(--accent)}
 .apt{cursor:default}

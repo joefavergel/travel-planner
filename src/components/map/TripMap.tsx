@@ -14,32 +14,40 @@ import { Fragment, useEffect, useState } from "react";
 import { AIR, CATS, ISLAND_BOUNDS, MODE_LABEL } from "../../../shared/trip";
 import type { AirportCode } from "../../../shared/types";
 import { useTripActions } from "../../api/actions";
-import { focusDay, useSelectedDay, useTripData } from "../../api/derived";
-import { useRoutes } from "../../api/hooks";
+import { focusDay, useDayLegs, useSelectedDay, useTripData } from "../../api/derived";
 import { arc, boundsOf, mapsLink } from "../../lib/geo";
-import { dayLegs, onDay, optionLetter, type Leg } from "../../lib/itinerary";
+import { onDay, optionLetter } from "../../lib/itinerary";
 import { HAS_GOOGLE, useFetchPlace } from "../../lib/places";
 import { useUI, type Candidate } from "../../state/ui";
 import { fmtDur } from "../../../shared/util";
-import { Icon, MODE_ICON } from "../icons";
+import { Icon, MODE_ICON, Stroke } from "../icons";
 import { OptionTarget } from "../OptionTarget";
 import { PlaceSearch, savedToCandidate } from "../PlaceSearch";
+import { FloatingButtons, RouteCard } from "./MapControls";
 
 const MAP_ID = import.meta.env.VITE_GOOGLE_MAP_ID || "DEMO_MAP_ID";
 const ROUTE_BOUNDS = boundsOf(Object.values(AIR))!;
-const PAD = { top: 80, left: 40, right: 40, bottom: 40 };
+/** Room for the controls over the map: search and segmented controls on top, floating buttons on the right. */
+const PAD = { top: 132, left: 40, right: 96, bottom: 72 };
+/** Flight arcs: light and dashed (a literal: CSS variables don't reach Google's polylines). */
+const FLIGHT_COLOR = "#d6dfe0";
 
 /** Google map with the itinerary: replaces the Leaflet MapView from the original HTML. */
 export function TripMap() {
   return (
     <section className="mapwrap" aria-label="Mapa">
       {HAS_GOOGLE ? <GoogleLayer /> : <NoMap text="Falta VITE_GOOGLE_MAPS_API_KEY en .env. El itinerario sigue funcionando sin el mapa." />}
-      <div className="overlay ov-top">
+      <div className="overlay ov-search">
         <MapSearch />
-        <DayFilter />
+      </div>
+      <AccountButton />
+      <div className="overlay ov-controls">
+        <DayScope />
         <ViewToggle />
       </div>
       <PickBar />
+      <RouteCard />
+      <FloatingButtons />
     </section>
   );
 }
@@ -94,10 +102,9 @@ function GoogleLayer() {
         defaultBounds={{ ...ISLAND_BOUNDS, padding: PAD }}
         gestureHandling="greedy"
         disableDefaultUI
-        zoomControl
         scaleControl
         clickableIcons
-        colorScheme={ColorScheme.FOLLOW_SYSTEM}
+        colorScheme={ColorScheme.DARK}
         draggableCursor={pick ? "crosshair" : undefined}
         onClick={onClick}
         style={{ position: "absolute", inset: 0 }}
@@ -128,12 +135,17 @@ function CameraController() {
   useEffect(() => {
     if (!map || !camera) return;
     if (camera.kind === "point") {
-      map.panTo({ lat: camera.lat, lng: camera.lng });
-      if ((map.getZoom() ?? 0) < camera.zoom) map.setZoom(camera.zoom);
+      const zoom = Math.max(map.getZoom() ?? 0, camera.zoom);
+      if (zoom !== map.getZoom()) map.setZoom(zoom);
+      // With part of the map hidden on the right, the point goes to the middle of what is still visible.
+      const proj = map.getProjection();
+      const pt = camera.padRight && proj ? proj.fromLatLngToPoint(camera) : null;
+      const center = pt && proj ? proj.fromPointToLatLng(new google.maps.Point(pt.x + camera.padRight! / 2 / 2 ** zoom, pt.y)) : null;
+      map.panTo(center ?? { lat: camera.lat, lng: camera.lng });
       return;
     }
     const bounds = camera.kind === "view" ? (camera.view === "route" ? ROUTE_BOUNDS : ISLAND_BOUNDS) : camera.bounds;
-    map.fitBounds(bounds, PAD);
+    map.fitBounds(bounds, camera.kind === "bounds" && camera.padRight ? { ...PAD, right: PAD.right + camera.padRight } : PAD);
     const max = camera.kind === "bounds" ? camera.maxZoom : undefined;
     if (max) {
       const l = google.maps.event.addListenerOnce(map, "idle", () => {
@@ -145,14 +157,14 @@ function CameraController() {
   return null;
 }
 
-/* ---------- flights: dotted arcs and airports ---------- */
+/* ---------- flights: dashed light arcs and airports ---------- */
 const dotted = (scale = 1.6, repeat = "10px"): google.maps.IconSequence[] => [
   { icon: { path: google.maps.SymbolPath.CIRCLE, scale, fillOpacity: 1, strokeOpacity: 0 }, offset: "0", repeat },
 ];
 const dashed = (repeat = "13px"): google.maps.IconSequence[] => [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 0.75, scale: 3 }, offset: "0", repeat }];
 
 function FlightLayer() {
-  const { list, day } = useTripData();
+  const { list } = useTripData();
   const sel = useUI((s) => s.sel);
   const hot = useUI((s) => s.hot);
   const mapDay = useMapDay();
@@ -162,8 +174,7 @@ function FlightLayer() {
   return (
     <>
       {flights.map((f) => {
-        const c = day(f.day).c;
-        const icons = dotted(sel === f.id ? 2.4 : 1.6).map((s) => ({ ...s, icon: { ...(s.icon as google.maps.Symbol), fillColor: c } }));
+        const icons = dashed().map((s) => ({ ...s, icon: { ...(s.icon as google.maps.Symbol), strokeColor: FLIGHT_COLOR, strokeOpacity: sel === f.id ? 0.95 : 0.55 } }));
         return (
           <Polyline
             key={f.id}
@@ -193,21 +204,20 @@ function FlightLayer() {
 
 /* ---------- each day's route: Google's if a transport was chosen, otherwise the dotted straight line ---------- */
 function DayRoutes() {
-  const { list, places, days, trip } = useTripData();
-  const editingId = useUI((s) => s.editor?.item.id);
+  const { days } = useTripData();
   const mapDay = useMapDay();
   return (
     <>
       {days.filter((d) => !mapDay || d.d === mapDay).map((d) => (
-        <DayRoute key={d.d} color={d.c} legs={dayLegs(list, places, d.d, trip.transport, editingId)} />
+        <DayRoute key={d.d} day={d.d} color={d.c} />
       ))}
     </>
   );
 }
 
-function DayRoute({ color, legs }: { color: string; legs: Leg[] }) {
+function DayRoute({ day, color }: { day: string; color: string }) {
   const geometry = useMapsLibrary("geometry");
-  const { data } = useRoutes(legs);
+  const { legs, routes: data } = useDayLegs(day);
   // Label of the leg under the cursor (or the last one tapped on a phone): travel mode and time.
   const [tip, setTip] = useState<{ i: number; pos: google.maps.LatLngLiteral } | null>(null);
   const straight = dashed().map((s) => ({ ...s, icon: { ...(s.icon as google.maps.Symbol), strokeColor: color } }));
@@ -245,7 +255,7 @@ function DayRoute({ color, legs }: { color: string; legs: Leg[] }) {
   );
 }
 
-/* ---------- activities: numbered pins in the day's color ---------- */
+/* ---------- activities: numbered circles in the day's color; hotels: rounded squares with the bed ---------- */
 function ActivityPins() {
   const { list, places, nums, day } = useTripData();
   const sel = useUI((s) => s.sel);
@@ -539,31 +549,40 @@ function MapSearch() {
   );
 }
 
-/** Map filter: all days or just one (and frames that day). */
-function DayFilter() {
+/** The map shows the selected day (and frames it) or the whole trip (the camera stays where it is). */
+function DayScope() {
   const data = useTripData();
-  const mapDay = useMapDay();
+  const day = useSelectedDay();
+  const scope = useUI((s) => s.mapScope);
+  const d = data.day(day);
   return (
-    <select
-      className={"dayfilter" + (mapDay ? " on" : "")}
-      aria-label="Días que se ven en el mapa"
-      value={mapDay ?? ""}
-      style={mapDay ? { ["--day" as string]: data.day(mapDay).c } : undefined}
-      onChange={(e) => {
-        const d = e.target.value;
-        if (d) {
-          useUI.getState().selectDay(d);
-          focusDay(data, d);
-        } else useUI.getState().setMapScope("trip");
-      }}
-    >
-      <option value="">Todos los días</option>
-      {data.days.map((d) => (
-        <option key={d.d} value={d.d}>
-          {d.dow} {d.n}
-        </option>
-      ))}
-    </select>
+    <div className="seg" role="group" aria-label="Días en el mapa">
+      <button
+        type="button"
+        className="dayseg"
+        style={{ ["--day" as string]: d.c }}
+        aria-pressed={scope === "day"}
+        onClick={() => {
+          useUI.getState().setMapScope("day");
+          focusDay(data, day);
+        }}
+      >
+        {d.dow} {d.n}
+      </button>
+      <button type="button" aria-pressed={scope === "trip"} onClick={() => useUI.getState().setMapScope("trip")}>
+        Todo el viaje
+      </button>
+    </div>
+  );
+}
+
+/** Top right: opens the account popover. */
+function AccountButton() {
+  const open = useUI((s) => s.overlay === "account");
+  return (
+    <button type="button" className="avatar" data-account-trigger aria-label="Tu cuenta" aria-expanded={open} onClick={() => useUI.getState().toggleOverlay("account")}>
+      <Stroke name="user" />
+    </button>
   );
 }
 
@@ -572,10 +591,10 @@ function ViewToggle() {
   return (
     <div className="seg" role="group" aria-label="Vista del mapa">
       <button type="button" aria-pressed={view === "island"} onClick={() => useUI.getState().setView("island")}>
-        La isla
+        San Andrés
       </button>
       <button type="button" aria-pressed={view === "route"} onClick={() => useUI.getState().setView("route")}>
-        Los vuelos
+        Vuelos
       </button>
     </div>
   );
