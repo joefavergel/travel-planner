@@ -298,4 +298,4 @@ The screens use the real trip data from `data/trip.db` (flights, hotels, activit
 
 ## Open questions
 
-- Light theme: derive from the same roles or keep dark only for v1?
+- ~~Light theme: derive from the same roles or keep dark only for v1?~~ Decided (2026-12-02): **v1 is dark only.** The account popover's theme control (Claro / Oscuro / Sistema) stays hidden until a light theme is derived from the same roles.
