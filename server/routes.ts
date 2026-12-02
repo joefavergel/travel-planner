@@ -5,13 +5,13 @@ export interface LatLng {
   lng: number;
 }
 
-/** Calcula un tramo. Devuelve null si Google no encuentra ruta (p. ej. a un cayo a pie); lanza si la llamada falla. */
+/** Computes one leg. Returns null if Google finds no route (e.g. to a cay on foot); throws if the call fails. */
 export type ComputeRoute = (from: LatLng, to: LatLng, mode: TravelMode) => Promise<RouteLeg | null>;
 
-/** Un tramo guardado se vuelve a pedir pasados 30 días, igual que las coordenadas de los sitios. */
+/** A cached leg is requested again after 30 days, same as place coordinates. */
 export const ROUTE_TTL_MS = 30 * 24 * 3600 * 1000;
 
-/** Clave del tramo en la caché: si el sitio se mueve, la clave cambia y se pide de nuevo. */
+/** Cache key of a leg: if the place moves, the key changes and the leg is requested again. */
 export const legKey = (a: LatLng, b: LatLng, mode: TravelMode) =>
   `${mode}|${a.lat.toFixed(5)},${a.lng.toFixed(5)}|${b.lat.toFixed(5)},${b.lng.toFixed(5)}`;
 
@@ -21,7 +21,7 @@ interface Response {
   routes?: { distanceMeters?: number; duration?: string; polyline?: { encodedPolyline?: string } }[];
 }
 
-/** Routes API (computeRoutes) sin tráfico ni hora de salida: el SKU más barato. */
+/** Routes API (computeRoutes) without traffic or departure time: the cheapest SKU. */
 export function googleRoutes(apiKey: string): ComputeRoute {
   return async (from, to, mode) => {
     const r = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {

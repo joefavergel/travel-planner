@@ -60,6 +60,14 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
+## 5. Language
+
+**Code in English, app in Spanish.**
+
+- All code is written in English: identifiers, comments (including JSDoc), test names (`describe`/`it`), commit messages, and developer-facing logs and errors.
+- The application itself stays in Spanish: UI text, placeholders, `aria-label`/`title`, and any message that can reach the user (API error responses, validation messages, labels such as `CATS`, `KIND_LABEL`, `MODE_LABEL`).
+- Never rename persisted or external values to translate them: category keys (`playa`, `comida`…), seeded ids (`vuelo-1`…), and `language`/`languageCode: "es"` sent to Google.
+
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.

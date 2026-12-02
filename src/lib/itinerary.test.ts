@@ -10,7 +10,7 @@ const place = (id: string): Place => ({
 });
 
 describe("fmtDur", () => {
-  it("formatea como el original", () => {
+  it("formats like the original", () => {
     expect(fmtDur(65)).toBe("1 h 05 min");
     expect(fmtDur(45)).toBe("45 min");
     expect(fmtDur(120)).toBe("2 h");
@@ -19,24 +19,24 @@ describe("fmtDur", () => {
   });
 });
 
-describe("itinerario", () => {
-  it("detecta la escala nocturna en Bogotá entre el 4 y el 5", () => {
+describe("itinerary", () => {
+  it("detects the overnight layover in Bogotá between the 4th and the 5th", () => {
     const list = sorted(DEFAULT_FLIGHTS);
     const lay = layoverAfter(list[0], list)!;
     expect(lay.next.id).toBe("vuelo-2");
     expect(lay.overnight).toBe(true);
     expect(fmtDur(lay.m)).toBe("5 h 30 min");
-    expect(layoverAfter(list[1], list)).toBeNull(); // llega a ADZ y el próximo sale días después (> 36 h)
+    expect(layoverAfter(list[1], list)).toBeNull(); // arrives at ADZ and the next one leaves days later (> 36 h)
   });
 
-  it("ordena por día, hora y deja sin hora al final", () => {
+  it("sorts by day and time, leaving items without a time at the end", () => {
     const a = blankItem({ id: "a", day: "2026-12-06", time: "" , ts: 1 });
     const b = blankItem({ id: "b", day: "2026-12-06", time: "08:00", ts: 2 });
     const c = blankItem({ id: "c", day: "2026-12-05", time: "23:00", ts: 3 });
     expect(sorted([a, b, c]).map((x) => x.id)).toEqual(["c", "b", "a"]);
   });
 
-  it("numera solo las actividades con sitio, en orden del viaje", () => {
+  it("numbers only activities with a place, in trip order", () => {
     const places = placeMap([place("p1"), place("p2")]);
     const list = sorted([
       blankItem({ id: "x", day: "2026-12-07", time: "10:00", placeId: "p1" }),
@@ -46,7 +46,7 @@ describe("itinerario", () => {
     expect(numbering(list, places)).toEqual({ y: 1, x: 2 });
   });
 
-  it("calcula los datos del encabezado", () => {
+  it("computes the header facts", () => {
     const trip: Trip = { places: [place("p1"), place("p2")], items: [...DEFAULT_FLIGHTS, blankItem({ id: "a", day: "2026-12-06", placeId: "p1", cost: 50000 })], notes: "", transport: [] };
     const f = facts(trip, new Date(2026, 10, 9));
     expect(f[0]).toEqual(["Faltan ", "25", " días"]);
@@ -58,7 +58,7 @@ describe("itinerario", () => {
     expect(unassignedPlaces(trip).map((p) => p.id)).toEqual(["p2"]);
   });
 
-  it("suma presupuesto, gastos y lo pendiente por confirmar", () => {
+  it("sums budget, spend and what is pending confirmation", () => {
     const items = [
       blankItem({ id: "a", cost: 100000 }),
       blankItem({ id: "b", cost: 50000, spent: 60000 }),
@@ -106,7 +106,7 @@ describe("itinerario", () => {
     expect(dayTotal(items, "2026-11-13", after)).toBeNull();
   });
 
-  it("relaciona varias opciones con una actividad", () => {
+  it("links several options to an activity", () => {
     const trip: Trip = {
       places: [place("r1"), place("r2"), place("r3"), place("libre")],
       items: [blankItem({ id: "alm", day: "2026-12-06", options: ["r1", "r2", "r3"], placeId: "r2" })],
@@ -121,7 +121,7 @@ describe("itinerario", () => {
     expect(unassignedPlaces(trip).map((p) => p.id)).toEqual(["libre"]);
   });
 
-  it("los días por defecto conservan colores y etiquetas del original", () => {
+  it("default days keep the colors and labels of the original", () => {
     const days = buildDays(DEFAULT_FLIGHTS);
     expect(days.map((d) => [d.d, d.dow, d.n, d.tag])).toEqual([
       ["2026-12-04", "Vie", 4, "Salida de Bucaramanga"],
@@ -135,7 +135,7 @@ describe("itinerario", () => {
     expect(rangeLabel(days)).toBe("4 al 9 de diciembre de 2026");
   });
 
-  it("los días siguen a los vuelos y no esconden actividades", () => {
+  it("days follow the flights and don't hide activities", () => {
     const flights = DEFAULT_FLIGHTS.map((f) =>
       f.id === "vuelo-1" ? { ...f, day: "2026-11-30" } : f.id === "vuelo-2" ? { ...f, day: "2026-12-01" } : f.id === "vuelo-4" ? { ...f, day: "2026-12-10" } : f,
     );
@@ -151,7 +151,7 @@ describe("itinerario", () => {
     expect(facts(trip, new Date(2026, 10, 20))[0]).toEqual(["Faltan ", "10", " días"]);
   });
 
-  it("hoteles: noches, días del viaje hasta la salida y no cuentan como actividades", () => {
+  it("hotels: nights, trip days through check-out, and they don't count as activities", () => {
     const hotel = newItem("hotel", "2026-12-05", "h", 1);
     expect(hotel).toMatchObject({ kind: "hotel", cat: "hotel", time: "15:00", end: "12:00", endDay: "2026-12-06" });
     const stay = { ...hotel, endDay: "2026-12-11", placeId: "p1" };
@@ -163,7 +163,7 @@ describe("itinerario", () => {
     expect(numbering(list, placeMap(trip.places))).toEqual({});
   });
 
-  it("actividades de varios días: por defecto un solo día, siguen hasta el día final", () => {
+  it("multi-day activities: a single day by default, they continue until the end day", () => {
     const a = newItem("act", "2026-12-06", "a", 1);
     expect(a.endDay).toBe("");
     expect(continuesOn(a, "2026-12-07")).toBe(false);
@@ -175,14 +175,14 @@ describe("itinerario", () => {
     expect(buildDays([tour]).map((d) => d.d)).toEqual(["2026-12-06", "2026-12-07", "2026-12-08"]);
   });
 
-  it("valida fechas reales", () => {
+  it("validates real dates", () => {
     expect(isDay("2026-12-04")).toBe(true);
     expect(isDay("2026-02-31")).toBe(false);
     expect(isDay("2026-12-4")).toBe(false);
     expect(isDay("")).toBe(false);
   });
 
-  it("vuelo que llega al día siguiente: duración y escala correctas", () => {
+  it("flight arriving the next day: correct duration and layover", () => {
     const a = blankItem({ id: "a", kind: "flight", day: "2026-12-04", time: "23:10", end: "00:40", from: "BGA", to: "BOG" });
     const b = blankItem({ id: "b", kind: "flight", day: "2026-12-05", time: "04:00", end: "07:25", from: "BOG", to: "ADZ" });
     expect(flightInfo(a)!.dur).toBe(90);
@@ -191,7 +191,7 @@ describe("itinerario", () => {
     expect(fmtDur(lay.m)).toBe("3 h 20 min");
   });
 
-  it("traduce tipos de Google a categorías", () => {
+  it("maps Google types to categories", () => {
     expect(catFromTypes(["beach"])).toBe("playa");
     expect(catFromTypes(["seafood_restaurant"])).toBe("comida");
     expect(catFromTypes(["night_club"])).toBe("noche");
@@ -201,14 +201,14 @@ describe("itinerario", () => {
   });
 });
 
-describe("transporte y tramos del día", () => {
+describe("day transport and legs", () => {
   const D = "2026-12-06";
   const rules = [
     { day: D, start: "", end: "", mode: "TWO_WHEELER" as const },
     { day: D, start: "12:00", end: "15:00", mode: "WALK" as const },
   ];
 
-  it("usa la franja que contiene la hora y si no el modo del día", () => {
+  it("uses the range that contains the time, otherwise the whole-day mode", () => {
     expect(modeAt(rules, "09:00")).toBe("TWO_WHEELER");
     expect(modeAt(rules, "12:00")).toBe("WALK");
     expect(modeAt(rules, "15:00")).toBe("TWO_WHEELER");
@@ -217,7 +217,7 @@ describe("transporte y tramos del día", () => {
     expect(modeAt([], "10:00")).toBeNull();
   });
 
-  it("une los sitios del día en orden y elige el modo por la hora de salida", () => {
+  it("joins the day's places in order and picks the mode by departure time", () => {
     const places = placeMap(["a", "b", "c", "d"].map(place));
     const list = sorted([
       blankItem({ id: "1", day: D, time: "09:00", end: "12:30", placeId: "a" }),
@@ -230,17 +230,17 @@ describe("transporte y tramos del día", () => {
       blankItem({ id: "f", kind: "flight", day: D, time: "20:00", from: "ADZ", to: "BOG" }),
     ]);
     const legs = dayLegs(list, places, D, rules);
-    // a sale 12:30 → a pie; b→b se salta; b sale 13:30 → a pie; c sale 16:00 → moto.
+    // a leaves 12:30 → walk; b→b is skipped; b leaves 13:30 → walk; c leaves 16:00 → motorbike.
     expect(legs.map((l) => [l.from.id, l.to.id, l.mode])).toEqual([
       ["a", "b", "WALK"],
       ["b", "c", "WALK"],
       ["c", "d", "TWO_WHEELER"],
-      // El vuelo de las 20:00 sale de San Andrés: de d (sale 18:00) al aeropuerto.
+      // The 20:00 flight leaves from San Andrés: from d (leaves 18:00) to the airport.
       ["d", "air:ADZ", "TWO_WHEELER"],
     ]);
-    // La actividad que se edita no cuenta, y un día sin transporte no tiene modo.
+    // The activity being edited doesn't count, and a day without transport has no mode.
     expect(dayLegs(list, places, D, rules, "2").map((l) => l.to.id)).toEqual(["b", "c", "d", "air:ADZ"]);
-    // Si quitarla une dos sitios distintos, ese tramo provisional no tiene modo (no se pide a Google).
+    // If removing it joins two different places, that provisional leg has no mode (it is not requested from Google).
     expect(dayLegs(list, places, D, rules, "4").map((l) => [l.from.id, l.to.id, l.mode])).toEqual([
       ["a", "b", "WALK"],
       ["b", "d", null],
@@ -249,7 +249,7 @@ describe("transporte y tramos del día", () => {
     expect(dayLegs(list, places, D, []).every((l) => l.mode === null)).toBe(true);
   });
 
-  it("incluye la salida de un hotel que llegó otro día, a la hora del check-out", () => {
+  it("includes the check-out of a hotel checked into on another day, at check-out time", () => {
     const places = placeMap(["desayuno", "playa", "hotel1", "hotel2"].map(place));
     const list = sorted([
       blankItem({ id: "h1", kind: "hotel", day: "2026-12-04", endDay: D, time: "15:00", end: "12:00", placeId: "hotel1" }),
@@ -257,24 +257,24 @@ describe("transporte y tramos del día", () => {
       blankItem({ id: "2", day: D, time: "10:00", end: "11:30", placeId: "playa" }),
       blankItem({ id: "h2", kind: "hotel", day: D, endDay: "2026-12-06", time: "15:00", end: "12:00", placeId: "hotel2" }),
     ]);
-    // La salida del hotel 1 (12:00) es la tercera parada; de ahí salen a las 12:00 → franja a pie.
+    // Hotel 1's check-out (12:00) is the third stop; they leave from there at 12:00 → walking range.
     expect(dayLegs(list, places, D, rules).map((l) => [l.from.id, l.to.id, l.mode])).toEqual([
       ["desayuno", "playa", "TWO_WHEELER"],
       ["playa", "hotel1", "TWO_WHEELER"],
       ["hotel1", "hotel2", "WALK"],
     ]);
-    // El día de llegada del hotel 1 no tiene la salida.
+    // Hotel 1's check-in day doesn't include the check-out.
     expect(dayLegs(list, places, "2026-12-04", rules)).toEqual([]);
   });
 
-  it("va al aeropuerto antes de un vuelo y sale del aeropuerto al llegar, sin tramo por el vuelo", () => {
+  it("goes to the airport before a flight and leaves the airport on arrival, with no leg for the flight", () => {
     const V = "2026-12-04";
     const places = placeMap(["modelia", "aqualina"].map(place));
     const list = sorted([
       blankItem({ id: "h1", kind: "hotel", day: "2026-12-03", endDay: V, time: "19:00", end: "05:30", placeId: "modelia" }),
       blankItem({ id: "f", kind: "flight", day: V, time: "08:00", end: "10:24", from: "BOG", to: "ADZ" }),
       blankItem({ id: "h2", kind: "hotel", day: V, endDay: "2026-12-05", time: "15:00", end: "12:00", placeId: "aqualina" }),
-      // Llega al día siguiente: la llegada (00:40) es parada del día 5, no del 4.
+      // Arrives the next day: the arrival (00:40) is a stop on the 5th, not the 4th.
       blankItem({ id: "g", kind: "flight", day: V, time: "23:30", end: "00:40", from: "ADZ", to: "BOG" }),
     ]);
     const car = [{ day: V, start: "", end: "", mode: "DRIVE" as const }];
@@ -287,9 +287,9 @@ describe("transporte y tramos del día", () => {
   });
 });
 
-describe("dónde están según los vuelos", () => {
-  it("usa el destino del último vuelo que ya salió, o el origen del primero", () => {
-    // BGA→BOG 4 dic 21:25 · BOG→ADZ 5 dic 04:00 · ADZ→BOG 8 dic 21:25 · BOG→BGA 9 dic 06:45
+describe("where the travelers are according to the flights", () => {
+  it("uses the destination of the last flight that already left, or the origin of the first", () => {
+    // BGA→BOG Dec 4 21:25 · BOG→ADZ Dec 5 04:00 · ADZ→BOG Dec 8 21:25 · BOG→BGA Dec 9 06:45
     expect(whereAt(DEFAULT_FLIGHTS, "2026-12-04", "10:00")).toBe("BGA");
     expect(whereAt(DEFAULT_FLIGHTS, "2026-12-04", "")).toBe("BOG");
     expect(whereAt(DEFAULT_FLIGHTS, "2026-12-05", "03:00")).toBe("BOG");
@@ -300,8 +300,8 @@ describe("dónde están según los vuelos", () => {
   });
 });
 
-describe("filtro del mapa por día", () => {
-  it("muestra lo que ocupa ese día: vuelos al salir o llegar, hoteles todas sus noches, actividades de varios días", () => {
+describe("map filter by day", () => {
+  it("shows what occupies that day: flights when departing or arriving, hotels on all their nights, multi-day activities", () => {
     const night = blankItem({ kind: "flight", day: "2026-12-04", time: "23:30", end: "00:40", from: "ADZ", to: "BOG" });
     expect(["2026-12-03", "2026-12-04", "2026-12-05"].map((d) => onDay(night, d))).toEqual([false, true, true]);
     const hotel = blankItem({ kind: "hotel", day: "2026-12-05", endDay: "2026-12-08" });

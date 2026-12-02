@@ -19,7 +19,7 @@ export function Timeline({ scrollRef }: { scrollRef: React.RefObject<HTMLDivElem
   const selN = useUI((s) => s.selN);
   const root = useRef<HTMLDivElement>(null);
 
-  // Ir a un día desde la barra de días.
+  // Go to a day from the day bar.
   useEffect(() => {
     if (!scrollDay) return;
     const sec = document.getElementById("day-" + scrollDay.day);
@@ -27,7 +27,7 @@ export function Timeline({ scrollRef }: { scrollRef: React.RefObject<HTMLDivElem
     if (sec && sc) sc.scrollTo({ top: sec.offsetTop - sc.offsetTop, behavior: reduceMotion() ? "auto" : "smooth" });
   }, [scrollDay, scrollRef]);
 
-  // Si la selección vino del mapa, traer la fila a la vista.
+  // If the selection came from the map, scroll the row into view.
   useEffect(() => {
     const { sel, selFrom } = useUI.getState();
     if (!sel || selFrom !== "map") return;
@@ -47,19 +47,19 @@ export function Timeline({ scrollRef }: { scrollRef: React.RefObject<HTMLDivElem
 }
 
 /**
- * Una fila del día. Los hoteles aparecen dos veces: al llegar (check-in) y al salir (check-out).
- * Las actividades de varios días aparecen completas el día que empiezan y como continuación los demás.
+ * A row of the day. Hotels appear twice: at check-in and at check-out.
+ * Multi-day activities appear in full on their first day and as a continuation on the others.
  */
 interface Entry {
   it: Item;
   out?: boolean;
-  /** Día en que se muestra la continuación de una actividad de varios días. */
+  /** Day on which the continuation of a multi-day activity is shown. */
   cont?: string;
 }
 
 /**
- * Filas de un día en orden de hora; la salida de un hotel se ordena por su hora de check-out.
- * La continuación de una actividad va al principio, salvo el último día, que va por su hora final.
+ * A day's rows in time order; a hotel check-out is sorted by its check-out time.
+ * An activity's continuation goes first, except on the last day, where it is sorted by its end time.
  */
 function dayRows(list: Item[], day: string): Entry[] {
   const key = (e: Entry) => {
@@ -81,7 +81,7 @@ const KIND_HINT: Record<ItemKind, string> = {
   act: "Playa, comida, tour… lo que quieran",
 };
 
-/** Botón «Agregar» del día con los tres tipos: vuelo, hotel y actividad. */
+/** The day's «Agregar» button with the three kinds: flight, hotel and activity. */
 function AddMenu({ day }: { day: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -401,7 +401,7 @@ function ActivityRow({ it }: { it: Item }) {
   );
 }
 
-/** Continuación de una actividad de varios días (del segundo día al último). */
+/** Continuation of a multi-day activity (from the second day to the last). */
 function ActivityContRow({ it, day }: { it: Item; day: string }) {
   const data = useTripData();
   const { props } = useRowProps(it);

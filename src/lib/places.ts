@@ -5,7 +5,7 @@ import { newId } from "../../shared/util";
 import type { Candidate } from "../state/ui";
 import { catFromTypes } from "./geo";
 
-/** Campos de Place Details (SKU Pro: sin rating ni fotos para mantener el costo bajo). */
+/** Place Details fields (Pro SKU: no rating or photos to keep the cost low). */
 const FIELDS = ["id", "displayName", "formattedAddress", "location", "primaryType", "types", "googleMapsURI"];
 
 export const HAS_GOOGLE = !!import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -27,7 +27,7 @@ export function toCandidate(p: google.maps.places.Place): Candidate | null {
   };
 }
 
-/** Convierte un candidato en un sitio guardado nuevo. El nombre queda como etiqueta propia y editable. */
+/** Turns a candidate into a new saved place. The name becomes our own editable label. */
 export function candidateToPlace(c: Candidate): Place {
   return {
     id: newId("p"),
@@ -57,7 +57,7 @@ export function useFetchPlace() {
   );
 }
 
-/** Dónde buscar: con `strict` solo da resultados dentro de la zona; sin él, solo les da prioridad. */
+/** Where to search: with `strict` it only returns results inside the area; without it, it just favors them. */
 export interface SearchArea {
   bounds: google.maps.LatLngBoundsLiteral;
   strict: boolean;
@@ -71,13 +71,13 @@ export interface Suggestion {
   prediction: google.maps.places.PlacePrediction;
 }
 
-/** Autocompletado de Places (New) en la zona dada, con token de sesión. */
+/** Places (New) autocomplete in the given area, with a session token. */
 export function useAutocomplete(query: string, area: SearchArea) {
   const lib = useMapsLibrary("places");
   const token = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const [state, setState] = useState<{ q: string; status: "idle" | "busy" | "done" | "error"; items: Suggestion[] }>({ q: "", status: "idle", items: [] });
 
-  // La zona llega como objeto nuevo en cada render: el efecto depende de su texto.
+  // The area arrives as a new object on every render: the effect depends on its serialized form.
   const areaKey = JSON.stringify(area);
   useEffect(() => {
     const q = query.trim();
@@ -113,7 +113,7 @@ export function useAutocomplete(query: string, area: SearchArea) {
     };
   }, [lib, query, areaKey]);
 
-  /** Cierra la sesión de autocompletado pidiendo los detalles del lugar elegido. */
+  /** Ends the autocomplete session by fetching the details of the chosen place. */
   const resolve = useCallback(async (s: Suggestion) => {
     const place = s.prediction.toPlace();
     await place.fetchFields({ fields: FIELDS });
@@ -124,7 +124,7 @@ export function useAutocomplete(query: string, area: SearchArea) {
   return { ...state, ready: !!lib, resolve };
 }
 
-/** Búsqueda por texto (chips: «playas», «restaurantes»…) en la zona dada. */
+/** Text search (chips: «playas», «restaurantes»…) in the given area. */
 export function useTextSearch() {
   const lib = useMapsLibrary("places");
   return useCallback(

@@ -10,16 +10,16 @@ import { Icon } from "./icons";
 import { OptionTarget } from "./OptionTarget";
 import { PlaceSearch, savedToCandidate } from "./PlaceSearch";
 
-type Filter = "todos" | "libres" | Cat;
+type Filter = "all" | "unassigned" | Cat;
 
-/** Lista de sitios guardados: se buscan, se guardan y se asignan (arrastrando a un día o con «Asignar a…»). */
+/** List of saved places: search, save and assign them (by dragging onto a day or with «Asignar a…»). */
 export function SavedPlaces() {
   const { trip, uses } = useTripData();
   const act = useTripActions();
-  const [filter, setFilter] = useState<Filter>("todos");
+  const [filter, setFilter] = useState<Filter>("all");
   const cats = [...new Set(trip.places.map((p) => p.cat))];
   const shown = trip.places
-    .filter((p) => (filter === "todos" ? true : filter === "libres" ? !uses.has(p.id) : p.cat === filter))
+    .filter((p) => (filter === "all" ? true : filter === "unassigned" ? !uses.has(p.id) : p.cat === filter))
     .sort((a, b) => Number(uses.has(a.id)) - Number(uses.has(b.id)) || b.createdAt - a.createdAt);
 
   return (
@@ -35,9 +35,9 @@ export function SavedPlaces() {
       />
       {trip.places.length ? (
         <div className="filters" role="group" aria-label="Filtrar sitios">
-          {(["todos", "libres", ...cats] as Filter[]).map((f) => (
+          {(["all", "unassigned", ...cats] as Filter[]).map((f) => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {f === "todos" ? "Todos" : f === "libres" ? "Sin asignar" : CATS[f as Cat]}
+              {f === "all" ? "Todos" : f === "unassigned" ? "Sin asignar" : CATS[f as Cat]}
             </button>
           ))}
         </div>

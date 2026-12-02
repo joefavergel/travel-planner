@@ -7,7 +7,7 @@ import { useUI, type Candidate } from "../state/ui";
 import { useTripData } from "./derived";
 import { useMutations } from "./hooks";
 
-/** Acciones de alto nivel que unen buscador, sitios guardados y timeline. */
+/** High-level actions that tie together search, saved places and the timeline. */
 export function useTripActions() {
   const { trip, days } = useTripData();
   const m = useMutations();
@@ -19,7 +19,7 @@ export function useTripActions() {
     [trip.places],
   );
 
-  /** Guarda el candidato como sitio (o reutiliza el existente) y devuelve su id. */
+  /** Saves the candidate as a place (or reuses the existing one) and returns its id. */
   const saveCandidate = useCallback(
     (c: Candidate): string => {
       const existing = findSaved(c);
@@ -31,15 +31,15 @@ export function useTripActions() {
     [findSaved, m.savePlace],
   );
 
-  /** Crea una actividad (sin guardar todavía) con el sitio y abre el editor para poner la hora. */
+  /** Creates an activity (not saved yet) with the place and opens the editor to set the time. */
   const planPlace = useCallback(
     (placeId: string, name: string, cat: Place["cat"], day?: string) => {
       const ui = useUI.getState();
       const sel = ui.sel ? trip.items.find((i) => i.id === ui.sel) : undefined;
-      // Sin día elegido: el de la llegada a la isla (o el primero del viaje).
+      // No day chosen: use the day of arrival on the island (or the first day of the trip).
       const fallback = trip.items.find((f) => f.kind === "flight" && f.to === "ADZ")?.day ?? days[0].d;
       const d = day || sel?.day || fallback;
-      // Un sitio de hospedaje se planea como hotel (llegada y salida); lo demás, como actividad.
+      // A lodging place is planned as a hotel (check-in and check-out); anything else, as an activity.
       const base = newItem(cat === "hotel" ? "hotel" : "act", d, newId(), Date.now());
       ui.openEditor({ ...base, title: name, cat: cat === "hotel" ? "hotel" : cat, placeId }, true);
     },
@@ -55,7 +55,7 @@ export function useTripActions() {
     [saveCandidate, findSaved, planPlace],
   );
 
-  /** Agrega un sitio como opción de una actividad ya guardada. */
+  /** Adds a place as an option of an already saved activity. */
   const addOption = useCallback(
     (itemId: string, placeId: string) => {
       const it = trip.items.find((i) => i.id === itemId);
@@ -65,7 +65,7 @@ export function useTripActions() {
     [trip.items, m.saveItem],
   );
 
-  /** Elige una de las opciones como el lugar de la actividad (la conserva en la lista). */
+  /** Picks one of the options as the activity's place (keeps it in the list). */
   const chooseOption = useCallback(
     (itemId: string, placeId: string | null) => {
       const it = trip.items.find((i) => i.id === itemId);
@@ -76,7 +76,7 @@ export function useTripActions() {
     [trip.items, m.saveItem],
   );
 
-  /** Cambia el presupuesto y/o el gasto de un ítem ya guardado (spent: null = sin confirmar). */
+  /** Changes the budget and/or spend of an already saved item (spent: null = unconfirmed). */
   const setMoney = useCallback(
     (itemId: string, patch: Partial<Pick<Item, "cost" | "spent">>) => {
       const it = trip.items.find((i) => i.id === itemId);

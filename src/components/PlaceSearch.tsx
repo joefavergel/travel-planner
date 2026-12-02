@@ -30,8 +30,8 @@ export const savedToCandidate = (p: Place): Candidate => ({
 });
 
 /**
- * Dónde buscar. Si se está agregando o editando algo del itinerario: la ciudad donde estarán ese día
- * a esa hora según los vuelos (para un hotel, donde duermen esa noche). Si no: lo que se ve en el mapa.
+ * Where to search. When adding or editing an itinerary item: the city where the travelers will be that day
+ * at that time according to the flights (for a hotel, where they sleep that night). Otherwise: what is visible on the map.
  */
 function useSearchArea(): SearchArea {
   const { trip } = useTripData();
@@ -49,13 +49,13 @@ interface Props {
   onPick: (c: Candidate) => void;
   mini?: boolean;
   placeholder?: string;
-  /** Nombre a usar si se marca a mano. */
+  /** Name to use when marking a point by hand. */
   label?: () => string;
   chips?: boolean;
   id?: string;
 }
 
-/** Buscador estilo Google Maps: sitios guardados + autocompletado de Places + «marcar a mano». */
+/** Google Maps-style search: saved places + Places autocomplete + «mark by hand». */
 export function PlaceSearch({ onPick, mini, placeholder = "Buscar playas, restaurantes, sitios…", label, chips, id }: Props) {
   const { trip } = useTripData();
   const [q, setQ] = useState("");
@@ -92,7 +92,7 @@ export function PlaceSearch({ onPick, mini, placeholder = "Buscar playas, restau
     if (chip?.label === lbl) return setChip(null);
     setChip({ label: lbl, status: "busy", items: [] });
     try {
-      // Las categorías buscan solo dentro de la zona (no en todo el país).
+      // Categories only search within the area (not the whole country).
       const items = await textSearch(text, { ...area, strict: true });
       setChip((c) => (c?.label === lbl ? { label: lbl, status: "done", items } : c));
     } catch {

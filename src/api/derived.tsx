@@ -11,9 +11,9 @@ export interface TripData {
   places: Map<string, Place>;
   nums: Record<string, number>;
   uses: Map<string, Use[]>;
-  /** Días del viaje, calculados a partir de los vuelos y actividades. */
+  /** Trip days, computed from the flights and activities. */
   days: DayInfo[];
-  /** Información de un día (si está fuera del viaje, una genérica con color neutro). */
+  /** Info for a day (if it is outside the trip, a generic one with a neutral color). */
   day: (d: string) => DayInfo;
 }
 
@@ -33,11 +33,11 @@ export function TripProvider({ trip, children }: { trip: Trip; children: ReactNo
 
 export function useTripData(): TripData {
   const v = useContext(Ctx);
-  if (!v) throw new Error("useTripData fuera de TripProvider");
+  if (!v) throw new Error("useTripData used outside TripProvider");
   return v;
 }
 
-/** Encadra en el mapa lo de un día: sus sitios, o sus aeropuertos, o la vista general. */
+/** Frames a day on the map: its places, or its airports, or the overview. */
 export function focusDay(data: TripData, day: string) {
   const ui = useUI.getState();
   const todays = data.list.filter((it) => it.day === day || continuesOn(it, day));
@@ -54,12 +54,12 @@ export function focusDay(data: TripData, day: string) {
   if (!b) {
     const arr = data.list.find((f) => f.kind === "flight" && f.to === "ADZ"),
       dep = data.list.findLast((f) => f.kind === "flight" && f.from === "ADZ");
-    return ui.setView(arr && dep && day >= arr.day && day <= dep.day ? "isla" : "ruta");
+    return ui.setView(arr && dep && day >= arr.day && day <= dep.day ? "island" : "route");
   }
   ui.focus({ kind: "bounds", bounds: b, maxZoom: 14.5 });
 }
 
-/** Mueve el mapa a una actividad (o al trayecto de un vuelo). */
+/** Moves the map to an activity (or to a flight's path). */
 export function focusItem(data: TripData, id: string) {
   const ui = useUI.getState();
   const it = data.trip.items.find((x) => x.id === id);

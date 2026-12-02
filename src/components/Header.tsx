@@ -52,7 +52,7 @@ function DayButton({ d, count }: { d: DayInfo; count: number }) {
       title={on ? "Tocar de nuevo para ver todos los días en el mapa" : "Ver solo este día en el mapa"}
       onClick={() => {
         const ui = useUI.getState();
-        // La tarjeta activa quita el filtro del mapa; otra lo pone en su día.
+        // The active card clears the map filter; any other card sets it to its day.
         ui.setMapDay(on ? null : d.d);
         ui.goDay(d.d);
         focusDay(data, d.d);

@@ -6,10 +6,10 @@ const str = (v: unknown, max = 4000) => (v == null ? "" : String(v).slice(0, max
 const cat = (v: unknown): Cat => (typeof v === "string" && v in CATS ? (v as Cat) : "otro");
 
 /**
- * Convierte cualquier respaldo aceptado en un Trip normalizado:
- *  - el formato del HTML original: { items: {id: {..., place:{name,lat,lng,approx}}}, notes }
- *  - el formato nuevo: { places: Place[], items: Item[], notes, transport }
- * Los lugares incrustados se vuelven filas de `places` (sin googlePlaceId) y se enlazan por id.
+ * Converts any accepted backup into a normalized Trip:
+ *  - the original HTML format: { items: {id: {..., place:{name,lat,lng,approx}}}, notes }
+ *  - the new format: { places: Place[], items: Item[], notes, transport }
+ * Embedded locations become `places` rows (without googlePlaceId) and are linked by id.
  */
 export function normalizeBackup(raw: unknown, now = Date.now()): Trip {
   if (!raw || typeof raw !== "object") throw new Error("El respaldo no es un objeto JSON");

@@ -12,7 +12,7 @@ export const norm = (s: unknown) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
-/** Minutos entre dos (día, hora). */
+/** Minutes between two (day, time) pairs. */
 export const mins = (d1: string, t1: string, d2: string, t2: string) =>
   Math.round((Date.parse(d2 + "T" + t2 + ":00") - Date.parse(d1 + "T" + t1 + ":00")) / 60000);
 

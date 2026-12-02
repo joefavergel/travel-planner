@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTripData } from "../api/derived";
 import { useMutations } from "../api/hooks";
 
-/** Apuntes generales con guardado diferido (1,2 s) y sin pisar lo que se está escribiendo. */
+/** General notes with debounced saving (1.2 s) that never overwrites what is being typed. */
 export function NotesBox() {
   const { trip } = useTripData();
   const { saveNotes } = useMutations();

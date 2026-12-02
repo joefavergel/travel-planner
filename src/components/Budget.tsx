@@ -7,13 +7,13 @@ import { budgetOf, type Budget } from "../lib/itinerary";
 import { useUI } from "../state/ui";
 import { Icon, KIND_ICON } from "./icons";
 
-/** Monto escrito: entero ≥ 0, o null si está vacío o no es un número. */
+/** Typed amount: an integer ≥ 0, or null if empty or not a number. */
 const amount = (v: string) => {
   const n = num(v);
   return n != null && n >= 0 ? Math.round(n) : null;
 };
 
-/** Campo en línea para escribir un monto. Enter guarda, Escape cancela. */
+/** Inline field to type an amount. Enter saves, Escape cancels. */
 function AmountForm({
   label,
   initial,
@@ -71,8 +71,8 @@ type Editing = "cost" | "spent" | null;
 const KIND_PLURAL: Record<ItemKind, string> = { flight: "Vuelos", hotel: "Hoteles", act: "Actividades" };
 
 /**
- * Presupuesto y gasto de un ítem, editables ahí mismo.
- * Con presupuesto sin confirmar, «Confirmar gasto» abre el monto (ya escrito) para ajustarlo y guardarlo como gasto.
+ * An item's budget and spend, editable in place.
+ * With an unconfirmed budget, «Confirmar gasto» opens the (prefilled) amount to adjust it and save it as spend.
  */
 export function MoneyChips({ it, full = false }: { it: Item; full?: boolean }) {
   const { setMoney } = useTripActions();
@@ -146,7 +146,7 @@ export function MoneyChips({ it, full = false }: { it: Item; full?: boolean }) {
   return <>{out}</>;
 }
 
-/** Diferencia entre lo que se proyecta gastar y el presupuesto. */
+/** Difference between the projected spend and the budget. */
 function diffText(b: Budget) {
   const d = b.budget - b.projected;
   if (!b.budget || !d) return null;
@@ -161,7 +161,7 @@ function diffText(b: Budget) {
   );
 }
 
-/** Pestaña «Presupuesto»: totales del viaje, por tipo, y lo que falta confirmar. */
+/** «Presupuesto» tab: trip totals, by kind, and what is still to be confirmed. */
 export function BudgetPanel() {
   const { list } = useTripData();
   const total = budgetOf(list);

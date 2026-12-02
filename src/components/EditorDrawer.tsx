@@ -10,7 +10,7 @@ import { useUI } from "../state/ui";
 import { Icon, KIND_ICON } from "./icons";
 import { PlaceSearch } from "./PlaceSearch";
 
-/** Campo de fecha con el calendario del navegador; se abre al tocar cualquier parte del campo. */
+/** Date field with the browser's calendar; it opens when any part of the field is tapped. */
 function DateInput({
   id,
   value,
@@ -38,7 +38,7 @@ function DateInput({
         try {
           e.currentTarget.showPicker?.();
         } catch {
-          /* algunos navegadores no lo permiten; queda el ícono del calendario */
+          /* some browsers don't allow it; the calendar icon remains */
         }
       }}
     />
@@ -47,7 +47,7 @@ function DateInput({
 
 const NEW_TITLE: Record<ItemKind, string> = { flight: "Nuevo vuelo", hotel: "Nuevo hotel", act: "Nueva actividad" };
 
-/** Editor de vuelo, hotel o actividad (antes openEditor/saveEditor/drawPlaceBox). */
+/** Flight, hotel or activity editor (formerly openEditor/saveEditor/drawPlaceBox). */
 export function EditorDrawer() {
   const editor = useUI((s) => s.editor);
   if (!editor) return null;
@@ -71,7 +71,7 @@ function EditorForm() {
   const dateRef = useRef<HTMLInputElement>(null);
   const endDateRef = useRef<HTMLInputElement>(null);
   const nights = nightsOf(draft);
-  /** Actividad de varios días: tiene día final. Por defecto dura un solo día (solo horas). */
+  /** Multi-day activity: it has an end day. By default it lasts a single day (times only). */
   const [multiOn, setMultiOn] = useState(!!draft.endDay);
   const multi = ac && multiOn;
   const actDays = multi && isDay(draft.day) && isDay(draft.endDay) ? dayDiff(draft.day, draft.endDay) + 1 : 0;
@@ -91,7 +91,7 @@ function EditorForm() {
     set(p);
   };
 
-  /** Cambiar el tipo conserva lo que ya escribieron (nombre, lugar, notas, reserva, costo…). */
+  /** Switching the kind keeps what was already typed (name, place, notes, booking, cost…). */
   const switchKind = (k: ItemKind) => {
     if (k === draft.kind) return;
     const base = newItem(k, isDay(draft.day) ? draft.day : data.days[0].d, draft.id, draft.ts);
@@ -159,7 +159,7 @@ function EditorForm() {
       titleRef.current?.focus();
       return;
     }
-    // Cambios al sitio: nombre propio y/o posición ajustada a mano.
+    // Changes to the place: custom name and/or position adjusted by hand.
     if (place && (moved || (placeName.trim() && placeName.trim() !== place.name))) {
       act.savePlace.mutate({
         ...place,
@@ -185,7 +185,7 @@ function EditorForm() {
     ui.select(it.id, "list");
   };
 
-  /** Día de la actividad entre los días del viaje. Si dura varios días, el final se corre con el inicio. */
+  /** The activity's day among the trip days. If it spans several days, the end shifts with the start. */
   const daySelect = (
     <select
       id="ed-day"

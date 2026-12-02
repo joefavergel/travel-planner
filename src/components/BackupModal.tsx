@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { TRIP_KEY } from "../api/hooks";
 
-/** Copiar o cargar el viaje completo. Acepta también el respaldo del HTML original. */
+/** Copy or load the whole trip. Also accepts the original HTML backup. */
 export function BackupModal({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [text, setText] = useState("");

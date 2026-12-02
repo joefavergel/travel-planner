@@ -1,6 +1,6 @@
 import { useTripData } from "../api/derived";
 
-/** Lista de actividades (no vuelos) para agregarles un sitio como opción. */
+/** List of activities (not flights) to add a place to as an option. */
 export function OptionTarget({ placeId, onPick, label = "Agregar como opción a…" }: { placeId?: string; onPick: (itemId: string) => void; label?: string }) {
   const { list, day } = useTripData();
   const acts = list.filter((it) => it.kind === "act" && (!placeId || !it.options.includes(placeId)));
