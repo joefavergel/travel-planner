@@ -324,15 +324,15 @@ input[type=date]{cursor:pointer;min-width:0}
 .res.saved-hit .ic{background:color-mix(in srgb,var(--accent) 16%,var(--surface-2));color:var(--accent)}
 .res .ic svg{width:15px;height:15px;fill:currentColor}
 
-/* place card on the map (InfoWindow) */
-.candcard{display:grid;gap:6px;min-width:190px;max-width:260px;overflow:hidden;font:400 13.5px/1.4 var(--body);color:var(--ink)}
+/* place card on the map (InfoWindow): Google keeps it white even with the dark scheme, so it uses dark text */
+.candcard{display:grid;gap:6px;min-width:190px;max-width:260px;overflow:hidden;font:400 13.5px/1.4 var(--body);color:var(--paper)}
 .candcard b{font-size:15px}
-.candcard .sub{color:var(--muted);font-size:12px}
+.candcard .sub{color:var(--line-strong);font-size:12px}
 .candcard .row2{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.candcard .btn{background:var(--surface-2);border-color:var(--line);color:var(--ink)}
-.candcard .btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.candcard a{color:var(--info-fg);font-size:12.5px}
-.candcard select{padding:5px 8px;font-size:13px;width:auto;max-width:100%;background:var(--surface-2);color:var(--ink);border-color:var(--line)}
+.candcard .btn{background:var(--ink);border-color:var(--muted);color:var(--paper)}
+.candcard .btn.primary{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.candcard a{color:var(--line-strong);font-size:12.5px}
+.candcard select{padding:5px 8px;font-size:13px;width:auto;max-width:100%;background:var(--ink);color:var(--paper);border-color:var(--muted)}
 
 /* editor: chosen place */
 .placecur .gm{font-size:12px;color:var(--ink)}
