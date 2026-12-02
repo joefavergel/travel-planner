@@ -1,6 +1,6 @@
 import { addDays, airport, airStopId, buildDays, isDay, type Airport } from "../../shared/trip";
 import type { AirportCode, Item, Place, TransportRule, TravelMode, Trip } from "../../shared/types";
-import { isTime, mins, money } from "../../shared/util";
+import { isTime, mins } from "../../shared/util";
 
 /** Timeline order: day, time (items without a time go at the end of the day), then creation. */
 export function sorted(items: Item[]): Item[] {
@@ -88,18 +88,12 @@ export function facts(trip: Trip, today = new Date()): Fact[] {
   else if (left === 0) out.push(["", "Hoy", " salen"]);
   const arr = list.find((f) => f.kind === "flight" && f.to === "ADZ"),
     dep = list.find((f) => f.kind === "flight" && f.from === "ADZ");
-  if (arr && dep && isTime(arr.end) && isTime(dep.time)) {
+  if (arr && dep) {
     const nights = Math.round((Date.parse(dep.day) - Date.parse(arr.day)) / 864e5);
-    const m = mins(arr.day, arr.end, dep.day, dep.time);
-    if (nights > 0 && m > 0) out.push(["", String(nights), ` noches y ${Math.floor(m / 60)} h en la isla`]);
+    if (nights > 0) out.push(["", String(nights), nights === 1 ? " noche en San Andrés" : " noches en San Andrés"]);
   }
   const acts = list.filter((it) => it.kind === "act").length;
   out.push(["", String(acts), acts === 1 ? " actividad" : " actividades"]);
-  const unassigned = unassignedPlaces(trip).length;
-  if (unassigned) out.push(["", String(unassigned), unassigned === 1 ? " sitio sin asignar" : " sitios sin asignar"]);
-  const b = budgetOf(list);
-  if (b.budget > 0) out.push(["Presupuesto ", money(b.budget), ""]);
-  if (b.spent > 0) out.push(["Gastado ", money(b.spent), ""]);
   return out;
 }
 
@@ -211,6 +205,8 @@ export interface Leg {
   to: Stop;
   /** null: the day has no transport for that leg, so the dotted straight line is drawn. */
   mode: TravelMode | null;
+  /** Key of the timeline row where the leg starts: flight `id`, hotel `id:in` / `id:out`, activity `id`. */
+  after: string;
 }
 
 /**
@@ -225,7 +221,7 @@ export interface Leg {
  */
 export function dayLegs(list: Item[], places: Map<string, Place>, day: string, transport: TransportRule[], skipId?: string): Leg[] {
   const rules = transport.filter((r) => r.day === day);
-  type S = { it: Item; p: Stop; at: string; leave: string; boards?: boolean };
+  type S = { it: Item; key: string; p: Stop; at: string; leave: string; boards?: boolean };
   const air = (code: string): Stop | undefined => {
     const a = airport(code);
     return a && { id: airStopId(code), lat: a.lat, lng: a.lng };
@@ -238,14 +234,15 @@ export function dayLegs(list: Item[], places: Map<string, Place>, day: string, t
           b = air(it.to);
         if (!a || !b) return [];
         const out: S[] = [];
-        if (it.day === day && isTime(it.time)) out.push({ it, p: a, at: it.time, leave: it.time, boards: true });
-        if (isTime(it.end) && (arrivesNextDay(it) ? addDays(it.day, 1) : it.day) === day) out.push({ it, p: b, at: it.end, leave: it.end });
+        if (it.day === day && isTime(it.time)) out.push({ it, key: it.id, p: a, at: it.time, leave: it.time, boards: true });
+        if (isTime(it.end) && (arrivesNextDay(it) ? addDays(it.day, 1) : it.day) === day) out.push({ it, key: it.id, p: b, at: it.end, leave: it.end });
         return out;
       }
       const p = it.placeId ? places.get(it.placeId) : undefined;
       if (!p) return [];
-      if (it.day === day) return [{ it, p, at: at(it.time), leave: !it.endDay && isTime(it.end) ? it.end : it.time }];
-      if (it.kind === "hotel" && it.endDay === day) return [{ it, p, at: at(it.end), leave: it.end }];
+      const key = it.kind === "hotel" ? it.id + ":in" : it.id;
+      if (it.day === day) return [{ it, key, p, at: at(it.time), leave: !it.endDay && isTime(it.end) ? it.end : it.time }];
+      if (it.kind === "hotel" && it.endDay === day) return [{ it, key: it.id + ":out", p, at: at(it.end), leave: it.end }];
       return [];
     })
     .sort((a, b) => a.at.localeCompare(b.at));
@@ -257,7 +254,7 @@ export function dayLegs(list: Item[], places: Map<string, Place>, day: string, t
       skipped = true;
       continue;
     }
-    if (prev && !prev.boards && prev.p.id !== s.p.id) legs.push({ from: prev.p, to: s.p, mode: skipped ? null : modeAt(rules, prev.leave) });
+    if (prev && !prev.boards && prev.p.id !== s.p.id) legs.push({ from: prev.p, to: s.p, mode: skipped ? null : modeAt(rules, prev.leave), after: prev.key });
     prev = s;
     skipped = false;
   }

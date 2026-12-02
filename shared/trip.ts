@@ -20,7 +20,9 @@ export const MAX_TRIP_DAYS = 60;
 const DOW = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const DOW_LONG = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-const COLORS = ["#6d4fd8", "#e4572e", "#d6336c", "#b7791f", "#2b8a3e", "#1d4e89", "#0b7285", "#c2255c", "#5f3dc4", "#e67700"];
+/** Day palette ("Arrecife"), assigned by the day's position in the trip and cycling every 8 days. */
+export const DAY_COLORS = ["#8b6cff", "#ff7a45", "#ff5c8a", "#e0a43a", "#3dbb6a", "#4c9bff", "#22b8c9", "#c77dff"];
+const MONTHS_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 /** Special dates prepended to the day label when they fall within the trip. */
 const SPECIAL: Record<string, string> = {
   "2026-12-07": "Día de las Velitas",
@@ -102,7 +104,7 @@ export function buildDays(items: Item[]): DayInfo[] {
     const ft = flightTag(d);
     const sp = SPECIAL[d];
     const tag = sp && ft && ft !== "Día completo en la isla" ? `${sp} · ${ft[0].toLowerCase()}${ft.slice(1)}` : sp || ft;
-    return dayInfo(d, COLORS[i % COLORS.length], tag);
+    return dayInfo(d, DAY_COLORS[i % DAY_COLORS.length], tag);
   });
 }
 
@@ -117,6 +119,19 @@ export function rangeLabel(days: DayInfo[]): string {
   if (ya !== yb) return `${a.n} de ${a.month} de ${ya} al ${b.n} de ${b.month} de ${yb}`;
   if (a.month !== b.month) return `${a.n} de ${a.month} al ${b.n} de ${b.month} de ${yb}`;
   return `${a.n} al ${b.n} de ${b.month} de ${yb}`;
+}
+
+/** Short date range label (UI text): "3–10 dic 2026", "28 nov – 3 dic 2026", "28 dic 2026 – 3 ene 2027", "5 dic 2026". */
+export function shortRangeLabel(days: Pick<DayInfo, "d">[]): string {
+  if (!days.length) return "";
+  const [ya, ma, da] = days[0].d.split("-").map(Number);
+  const [yb, mb, db] = days[days.length - 1].d.split("-").map(Number);
+  const a = `${da} ${MONTHS_SHORT[ma - 1]}`,
+    b = `${db} ${MONTHS_SHORT[mb - 1]}`;
+  if (ya !== yb) return `${a} ${ya} – ${b} ${yb}`;
+  if (ma !== mb) return `${a} – ${b} ${yb}`;
+  if (da !== db) return `${da}–${b} ${yb}`;
+  return `${b} ${yb}`;
 }
 
 export interface Airport {
