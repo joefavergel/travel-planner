@@ -219,6 +219,7 @@ function Row({ e }: { e: Entry }) {
   const { it } = e;
   const sel = useUI((s) => s.sel === it.id);
   const hot = useUI((s) => s.hot === it.id);
+  const sheetOpen = useUI((s) => s.sheetId === it.id);
   const [confirming, setConfirming] = useState(false);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const text = useRowText(e);
@@ -275,7 +276,7 @@ function Row({ e }: { e: Entry }) {
           </span>
         </div>
         <div className="content">
-          <button type="button" className="open" onClick={open}>
+          <button type="button" className="open" aria-expanded={sheetOpen} onClick={open}>
             <span className="tl">
               {text.pre ? <span className="pre">{text.pre}</span> : null}
               <b>{title}</b>
