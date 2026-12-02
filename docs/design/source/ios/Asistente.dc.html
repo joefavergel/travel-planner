@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>iOS Travel Agent</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b1a20}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; background: #0e2027; color: #e7f2f1; font: 400 14px/1.4 Figtree, system-ui, sans-serif; display: flex; flex-direction: column">
+<div style="padding: 56px 16px 10px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #23404a">
+<a href="Home.dc.html" aria-label="Cerrar Travel Agent" style="width: 44px; height: 44px; border-radius: 50%; background: #12262e; display: grid; place-items: center; color: #e7f2f1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a>
+<div style="flex: 1"><b>Travel Agent</b><div style="font-size: 11px; color: #8fa7ac">gemini-4-neon · usa la app contigo</div></div>
+<span style="display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #33280f; color: #f5c37a; font-size: 12px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 50%; background: #e0a43a"></span>Domingo 6</span>
+</div>
+
+<div style="flex: 1; overflow: hidden; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="align-self: flex-end; max-width: 78%; display: flex; flex-direction: column; gap: 6px; align-items: flex-end">
+<span style="width: 120px; height: 150px; border-radius: 12px; background: #e9e4d6; display: flex; flex-direction: column; gap: 6px; padding: 14px 12px; box-sizing: border-box" aria-label="Foto de un recibo" role="img"><span style="height: 6px; width: 60%; background: #9a9483; border-radius: 3px"></span><span style="height: 4px; background: #bdb7a6; border-radius: 2px"></span><span style="height: 4px; background: #bdb7a6; border-radius: 2px"></span><span style="height: 4px; width: 80%; background: #bdb7a6; border-radius: 2px"></span><span style="height: 4px; background: #bdb7a6; border-radius: 2px"></span><span style="margin-top: auto; height: 7px; width: 50%; align-self: flex-end; background: #6f6a5c; border-radius: 3px"></span></span>
+<span style="padding: 9px 13px; border-radius: 14px 14px 4px 14px; background: #183241">Pagamos esto en La Regatta</span>
+</div>
+
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #8fa7ac"><li>✓ Leyó la foto del recibo</li><li>✓ Abrió «Cena en La Regatta» del domingo 6</li><li>✓ Registró el gasto y adjuntó la foto</li></ul>
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 94%">
+<p style="margin: 0">Listo. Registré <b>$ [TOTAL]</b> como gasto de <b>Cena en La Regatta</b> (domingo 6) y guardé la foto del recibo como soporte. Del presupuesto de $ 400.000 quedan $ [RESTANTE].</p>
+<p style="margin: 0; font-size: 13px; color: #a9bec2">Ya lo ves en el día y en Presupuesto. <button type="button" style="border: 0; padding: 0; background: none; color: #ff8fb0; font: inherit; font-weight: 600; text-decoration: underline">Deshacer</button></p>
+</div>
+
+<span style="align-self: flex-end; max-width: 78%; padding: 9px 13px; border-radius: 14px 14px 4px 14px; background: #183241">¿Qué hacemos el miércoles 9? Está libre</span>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9cc6ff"><span style="width: 8px; height: 8px; border-radius: 50%; background: #22b8c9"></span>Buscando en internet y en Places…</div>
+</div>
+
+<div style="padding: 8px 12px 30px; border-top: 1px solid #23404a; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 6px; overflow: hidden"><button type="button" style="flex: none; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid #23404a; background: none; font-size: 12px">Ruta del miércoles</button><button type="button" style="flex: none; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid #23404a; background: none; font-size: 12px">¿Cuánto llevamos?</button><button type="button" style="flex: none; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid #23404a; background: none; font-size: 12px">Clima</button></div>
+<div style="display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 22px; background: #12262e; border: 1px solid #23404a">
+<button type="button" aria-label="Tomar foto" style="width: 40px; height: 40px; border-radius: 50%; border: 0; background: #183241; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
+<label for="ios-msg" style="position: absolute; left: -9999px">Mensaje</label>
+<input id="ios-msg" placeholder="Pídele que cambie algo del viaje…" style="flex: 1; min-width: 0; height: 40px; background: none; border: 0; color: #e7f2f1; font: inherit; outline: none">
+<button type="button" aria-label="Dictar" style="width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<button type="button" aria-label="Enviar" style="width: 40px; height: 40px; border-radius: 50%; border: 0; background: #ff6f96; color: #2a0713; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

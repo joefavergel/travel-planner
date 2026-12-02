@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>iOS detalle del vuelo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b1a20}
+a{color:#ff8fb0}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; background: #0b1a20; color: #e7f2f1; font: 400 14px/1.4 Figtree, system-ui, sans-serif; display: flex; flex-direction: column">
+<div style="padding: 56px 16px 8px; display: flex; align-items: center; gap: 8px">
+<a href="Home.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 50%; background: #12262e; display: grid; place-items: center; color: #e7f2f1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<span style="flex: 1; text-align: center; font-weight: 700">Vuelo · viernes 4</span>
+<button type="button" style="height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: #12262e; font-weight: 600">Editar</button>
+</div>
+
+<div style="flex: 1; overflow: hidden; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 16px">
+<div style="border-radius: 18px; background: #ff7a45; color: #1d0b04; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase"><span>JetSMART · JA5360</span><span>Reserva [CÓDIGO]</span></div>
+<div style="display: flex; align-items: center; gap: 10px">
+<div><div style="font: 800 34px/1 'Bricolage Grotesque', sans-serif">BOG</div><div style="font-size: 13px">Bogotá · 08:00</div></div>
+<div style="flex: 1; display: flex; align-items: center; gap: 4px"><span style="flex: 1; border-top: 2px dotted #1d0b04"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2l-1.4 1.4L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3z"/></svg><span style="flex: 1; border-top: 2px dotted #1d0b04"></span></div>
+<div style="text-align: right"><div style="font: 800 34px/1 'Bricolage Grotesque', sans-serif">ADZ</div><div style="font-size: 13px">San Andrés · 10:24</div></div>
+</div>
+<div style="display: flex; gap: 6px; font-size: 12px; font-weight: 600"><span style="padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.14)">2 h 24 min</span><span style="padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.14)">Asientos 14A · 14B</span></div>
+</div>
+
+<section aria-label="Documentos" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font: 700 17px/1.2 'Bricolage Grotesque', sans-serif">Documentos</h2><span style="font-size: 12px; color: #8fa7ac">Disponibles sin conexión</span></div>
+<sc-for list="{{docs}}" as="d" hint-placeholder-count="2">
+<button type="button" style="display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; background: #12262e; border: 1px solid #23404a; text-align: left">
+<span style="width: 40px; height: 48px; border-radius: 6px; background: #e7f2f1; color: #b3261e; display: grid; place-items: end center; padding-bottom: 6px; font-size: 9px; font-weight: 800">PDF</span>
+<span style="flex: 1; min-width: 0"><b style="display: block; font-size: 14px">{{d.name}}</b><span style="font-size: 12px; color: #a9bec2">{{d.meta}}</span></span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8fa7ac" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+</button>
+</sc-for>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button type="button" style="height: 44px; border-radius: 12px; border: 1px dashed #ff7a45; background: none; color: #ffb08f; font-weight: 600">Adjuntar PDF</button>
+<button type="button" style="height: 44px; border-radius: 12px; border: 1px dashed #ff7a45; background: none; color: #ffb08f; font-weight: 600">Escanear papel</button>
+</div>
+</section>
+
+<section aria-label="Fotos" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font: 700 17px/1.2 'Bricolage Grotesque', sans-serif">Fotos</h2><span style="font-size: 12px; color: #8fa7ac">4</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<span style="aspect-ratio: 1; border-radius: 10px; background: #2c5662"></span><span style="aspect-ratio: 1; border-radius: 10px; background: #3c6a5a"></span><span style="aspect-ratio: 1; border-radius: 10px; background: #4a5a3a"></span><span style="aspect-ratio: 1; border-radius: 10px; background: #1d4e5f; display: grid; place-items: center; font-size: 13px; font-weight: 700">+1</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button type="button" style="height: 44px; border-radius: 12px; border: 0; background: #ff7a45; color: #1d0b04; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>Cámara</button>
+<button type="button" style="height: 44px; border-radius: 12px; border: 1px solid #23404a; background: none; font-weight: 600">Galería</button>
+</div>
+</section>
+</div>
+
+<div style="padding: 12px 16px 30px; border-top: 1px solid #23404a; background: #0e2027; display: flex; gap: 8px">
+<div style="flex: 1"><div style="font-size: 12px; color: #a9bec2">Gastado</div><b style="font-size: 16px">Sin registrar</b> <button type="button" style="height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid #23404a; background: none; font-size: 12px">Añadir</button></div>
+<a href="Asistente.dc.html" style="height: 44px; padding: 0 16px; border-radius: 999px; background: #183241; color: #e7f2f1; text-decoration: none; display: flex; align-items: center; gap: 8px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff8fb0" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Preguntar</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { docs: [{ name: 'Pase de abordar · Joseph', meta: '1 página · leído por el asistente' }, { name: 'Pase de abordar · Daniela', meta: '1 página · leído por el asistente' }] };
+  }
+}
+</script>
+</body>
+</html>

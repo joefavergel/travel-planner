@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>iOS mapa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; position: relative; background: #0a2430; color: #e7f2f1; font: 400 14px/1.4 Figtree, system-ui, sans-serif">
+<div style="position: absolute; left: 0; top: 130px; width: 390px; height: 760px">
+<svg width="390" height="760" viewBox="0 0 390 760" style="position: absolute; inset: 0" aria-hidden="true">
+<path d="M230 110C285 90 312 150 300 210C288 280 255 330 258 410C262 500 240 600 212 680C196 725 160 760 140 735C118 708 132 650 144 600C160 530 150 460 156 390C162 300 175 170 230 110Z" fill="#163a46" stroke="#2f5d6b" stroke-width="2"/>
+<ellipse cx="322" cy="78" rx="14" ry="9" fill="#163a46" stroke="#2f5d6b" stroke-width="2"/>
+<path d="{{route}}" fill="none" stroke="{{c}}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<sc-for list="{{legs}}" as="g" hint-placeholder-count="3"><span style="{{g.s}}">{{g.l}}</span></sc-for>
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="5"><button type="button" onClick="{{p.pick}}" aria-label="{{p.aria}}" style="{{p.s}}"><sc-if value="{{p.plane}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2l-1.4 1.4L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3z"/></svg></sc-if><sc-if value="{{p.bed}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg></sc-if>{{p.l}}</button></sc-for>
+
+<sc-if value="{{tip}}" hint-placeholder-val="{{true}}">
+<div role="dialog" aria-label="{{tip.title}}" style="{{tip.box}}">
+<span style="display: block; height: 5px; background: {{c}}"></span>
+<div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: {{c}}"><span style="{{tip.badge}}">{{tip.n}}</span>{{tip.when}}</div>
+<b style="font-size: 15px; line-height: 1.25">{{tip.title}}</b>
+<span style="font-size: 12px; color: #a9bec2">{{tip.meta}}</span>
+<span style="font-size: 12px; color: #c7d6d8">{{tip.leg}}</span>
+<div style="display: flex; gap: 6px; margin-top: 2px"><a href="Detalle.dc.html" style="flex: 1; height: 36px; border-radius: 10px; background: {{c}}; color: #10161a; text-decoration: none; font-weight: 700; font-size: 13px; display: grid; place-items: center">Ver detalle</a><button type="button" style="height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #23404a; background: none; color: #e7f2f1; font: inherit; font-size: 13px">Cómo llegar</button></div>
+</div>
+<span style="{{tip.arrow}}"></span>
+</div>
+</sc-if>
+</div>
+
+<div style="position: absolute; top: 56px; left: 16px; right: 72px; height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 14px; background: #12262e; border: 1px solid #23404a; box-shadow: 0 6px 18px rgba(0,0,0,.35)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8fa7ac" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><label for="ios-map-q" style="position: absolute; left: -9999px">Buscar sitios</label><input id="ios-map-q" type="search" placeholder="Buscar playas, restaurantes…" style="flex: 1; min-width: 0; background: none; border: 0; color: #e7f2f1; font: inherit; outline: none"></div>
+<button type="button" aria-label="Tu cuenta" style="position: absolute; top: 56px; right: 16px; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #e7f2f1; background: #8b6cff; color: #fff; font: 700 16px/1 Figtree, sans-serif">J</button>
+
+<nav aria-label="Días en el mapa" style="position: absolute; top: 112px; left: 0; right: 0; display: flex; gap: 6px; padding: 0 16px; overflow-x: auto">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="8"><button type="button" onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="{{d.s}}"><span style="{{d.dot}}"></span>{{d.l}}</button></sc-for>
+</nav>
+
+<div style="position: absolute; left: 16px; bottom: 98px; padding: 8px 12px; border-radius: 12px; background: #12262e; border: 1px solid #23404a; font-size: 12px; display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{c}}"></span><span><b>{{summary.t}}</b> · {{summary.s}}</span></div>
+<div style="position: absolute; right: 16px; bottom: 98px; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; border: 1px solid #23404a; background: #12262e"><button type="button" aria-label="Centrar en mi ubicación" style="width: 44px; height: 44px; border: 0; background: none; color: #e7f2f1; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg></button></div>
+
+<nav aria-label="Secciones" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding: 8px 12px 26px; box-sizing: border-box; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; background: #0e2027; border-top: 1px solid #23404a; font-size: 10px; font-weight: 600; text-align: center">
+<a href="Home.dc.html" style="color: #8fa7ac; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Itinerario</a>
+<a href="Mapa.dc.html" style="color: #e7f2f1; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Mapa</a>
+<a href="Asistente.dc.html" aria-label="Travel Agent" style="justify-self: center; width: 52px; height: 52px; border-radius: 50%; background: #ff6f96; color: #2a0713; display: grid; place-items: center; margin-top: -18px; box-shadow: 0 6px 18px rgba(0,0,0,.4)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></a>
+<a href="Presupuesto.dc.html" style="color: #8fa7ac; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>Presupuesto</a>
+<a href="Detalle.dc.html" style="color: #8fa7ac; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Documentos</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 1, tip: 2 }; }
+  renderVals() {
+    const C = ['#8b6cff','#ff7a45','#ff5c8a','#e0a43a','#3dbb6a','#4c9bff','#22b8c9','#c77dff'];
+    const L = ['Jue 3','Vie 4','Sáb 5','Dom 6','Lun 7','Mar 8','Mié 9','Jue 10'];
+    const s = this.state.sel, c = C[s];
+    // [x, y, label, kind, when, title, meta, leg]
+    const P = [
+      [],
+      [[215,180,'','p','08:00 – 10:24','BOG → ADZ · JetSMART JA5360','Pase de abordar adjunto','Aterrizan en San Andrés'],
+       [262,150,'3','n','11:00 – 13:30','Juan Valdez cafetería','Comida · presupuesto $ 20.000','12 min en carro desde el aeropuerto'],
+       [190,230,'4','n','14:00 – 14:45','Almuerzo en Restaurante Sol y Sombra','Comida · presupuesto $ 50.000 · 5 fotos','8 min a pie desde Juan Valdez'],
+       [270,215,'','b','15:00 · check-in','Aqualina Inn','1 noche · voucher adjunto','6 min en carro desde Sol y Sombra'],
+       [235,290,'5','n','17:30 – 19:00','Toma Cocoloco en Sticky Bar','Comida · presupuesto $ 150.000','4 min a pie desde el hotel'],
+       [185,340,'6','n','20:00 – 21:00','Cenar pasta fresca','Hotel Tower · presupuesto $ 80.000','7 min a pie desde Sticky Bar']],
+      [[240,160,'7','n','08:15 – 09:00','Desayuno en «La Sanducheria»','Comida','Primera parada del día'],
+       [285,195,'8','n','10:00 – 13:00','Playa Spratt Bight','Playa','9 min a pie desde La Sanducheria'],
+       [250,262,'?','q','13:15 – 14:15','Almuerzo en','Por decidir · 3 opciones guardadas','Elige una opción para calcular la ruta'],
+       [245,470,'','b','15:00 · check-in','Grand Sirenis San Andrés','Todo incluido · 1 noche','Sin ruta hasta elegir el almuerzo']],
+      [[230,150,'10','n','Sin hora','Waffles en Artigiani','Comida · presupuesto $ 50.000','Primera parada del día'],
+       [282,200,'9','n','19:00 – 21:00','Cena en La Regatta','Comida · presupuesto $ 400.000','10 min en moto desde Artigiani'],
+       [215,560,'','b','15:00 · check-in','Cabañas Caribbean Raizal','4 noches','22 min en moto desde el centro']],
+      [[322,78,'11','n','Hasta las 16:00','Tour a Johnny Cay y el Acuario','Tour','Lancha desde el muelle']],
+      [], [], []];
+    const RT = ['', 'M215 180L262 150L190 230L270 215L235 290L185 340', 'M240 160L285 195', 'M230 150L282 200L215 560', 'M290 150L322 78', '', '', ''];
+    const LG = [[], [[226,190,'8 min'],[230,222,'6 min'],[252,252,'4 min'],[210,315,'7 min']], [[262,177,'9 min']], [[256,175,'10 min'],[250,380,'22 min']], [[306,114,'Lancha']], [], [], []];
+    const SM = [['Jueves 3','vuelos fuera del destino'],['Ruta del viernes 4','5 paradas · 31 min'],['Ruta del sábado 5','almuerzo por decidir'],['Ruta del domingo 6','3 paradas en moto'],['Lunes 7','tour en lancha'],['Martes 8','Parasail sin lugar'],['Miércoles 9','día libre'],['Jueves 10','vuelos de regreso']];
+    const ti = Math.min(this.state.tip, Math.max(P[s].length - 1, 0));
+    const pins = P[s].map((p, i) => ({ l: p[2], plane: p[3] === 'p', bed: p[3] === 'b', aria: p[5], pick: () => this.setState({ tip: i }),
+      s: 'position:absolute;left:' + (p[0] - 16) + 'px;top:' + (p[1] - 16) + 'px;width:32px;height:32px;padding:0;display:grid;place-items:center;font:800 12px/1 Figtree,sans-serif;cursor:pointer;border-radius:' + (p[3] === 'b' || p[3] === 'p' ? '10px' : '50%') + ';' +
+        (p[3] === 'q' ? 'background:#0b1a20;color:' + c + ';border:2px dashed ' + c : 'background:' + c + ';color:#10161a;border:2px solid #fff') + (i === ti ? ';transform:scale(1.18);box-shadow:0 0 0 6px rgba(255,255,255,.18)' : '') }));
+    const T = P[s][ti];
+    let tip = false;
+    if (T) {
+      const left = Math.max(12, Math.min(390 - 262, T[0] - 125));
+      const below = T[1] - 198 < -20;
+      const top = below ? T[1] + 26 : T[1] - 198;
+      const ax = T[0] - left - 8;
+      tip = { n: T[2], when: L[s] + ' · ' + T[4], title: T[5], meta: T[6], leg: T[7],
+        box: 'position:absolute;left:' + left + 'px;top:' + top + 'px;width:250px;border-radius:14px;background:#0e2027;border:1px solid #2f5d6b;box-shadow:0 12px 30px rgba(0,0,0,.5)',
+        badge: 'width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;background:' + c + ';color:#10161a',
+        arrow: 'position:absolute;left:' + ax + 'px;' + (below ? 'top:-8px;border-left:1px solid #2f5d6b;border-top:1px solid #2f5d6b;background:' + c : 'bottom:-8px;border-right:1px solid #2f5d6b;border-bottom:1px solid #2f5d6b;background:#0e2027') + ';width:14px;height:14px;transform:rotate(45deg)' };
+    }
+    const legs = LG[s].map((g) => ({ l: g[2], s: 'position:absolute;left:' + (g[0] - 22) + 'px;top:' + (g[1] - 10) + 'px;padding:1px 6px;border-radius:999px;background:#0b1a20;border:1px solid ' + c + ';color:#e7f2f1;font-size:10px;font-weight:700;white-space:nowrap' }));
+    const days = L.map((l, i) => ({ l, on: i === s, pick: () => this.setState({ sel: i, tip: 0 }),
+      dot: 'width:8px;height:8px;border-radius:50%;background:' + (i === s ? '#10161a' : C[i]),
+      s: 'flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;font:600 13px/1 Figtree,sans-serif;' + (i === s ? 'background:' + C[i] + ';color:#10161a;border:0' : 'background:#12262e;color:#e7f2f1;border:1px solid #23404a') }));
+    return { pins, tip, legs, days, c, route: RT[s], summary: { t: SM[s][0], s: SM[s][1] } };
+  }
+}
+</script>
+</body>
+</html>

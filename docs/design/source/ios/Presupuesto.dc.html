@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>iOS presupuesto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b1a20}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; background: #0b1a20; color: #e7f2f1; font: 400 14px/1.4 Figtree, system-ui, sans-serif; display: flex; flex-direction: column">
+<div style="padding: 58px 20px 0; display: flex; flex-direction: column; gap: 14px; flex: 1">
+<div style="display: flex; align-items: center; justify-content: space-between"><h1 style="margin: 0; font: 800 28px/1 'Bricolage Grotesque', sans-serif">Presupuesto</h1>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: #3dbb6a; color: #06210f; font-weight: 700; display: flex; align-items: center; gap: 6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>.xlsx</button></div>
+
+<div style="padding: 16px; border-radius: 18px; background: #12262e; border: 1px solid #23404a; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 13px; color: #a9bec2">Gastado de $ 5.000.000</div>
+<div style="font: 800 34px/1 'Bricolage Grotesque', sans-serif">$ 2.734.194</div>
+<div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: #23404a"><span style="width: 55%; background: #8b6cff"></span><span style="width: 6%; background: #ff7a45; opacity: .5"></span><span style="width: 21%; background: #e0a43a; opacity: .5"></span><span style="width: 2%; background: #8b6cff; opacity: .5"></span></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #a9bec2"><span>Pendiente <b style="color: #f5c37a">$ 1.470.000</b></span><span>Libre <b style="color: #e7f2f1">$ 795.806</b></span></div>
+</div>
+
+<div role="group" aria-label="Agrupar" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px; border-radius: 12px; background: #12262e"><button type="button" aria-pressed="true" style="height: 36px; border-radius: 9px; border: 0; background: #e7f2f1; color: #0b1a20; font-weight: 700">Por día</button><button type="button" style="height: 36px; border-radius: 9px; border: 0; background: none">Por categoría</button></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: 52px 1fr 90px; gap: 10px; align-items: center">
+<span style="display: flex; align-items: center; gap: 6px"><span style="{{r.dot}}"></span><b style="font-size: 13px">{{r.d}}</b></span>
+<span style="display: flex; height: 10px; border-radius: 5px; background: #183241; overflow: hidden"><span style="{{r.s}}"></span><span style="{{r.p}}"></span></span>
+<span style="text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; color: {{r.col}}">{{r.v}}</span>
+</div>
+</sc-for>
+</div>
+
+<button type="button" style="margin-top: 4px; height: 48px; border-radius: 14px; border: 1.5px dashed #3c5d68; background: none; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>Registrar gasto con foto</button>
+</div>
+
+<nav aria-label="Secciones" style="height: 84px; padding: 8px 12px 26px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; background: #0e2027; border-top: 1px solid #23404a; font-size: 10px; font-weight: 600; text-align: center">
+<a href="Home.dc.html" style="color: #8fa7ac; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Itinerario</a>
+<a href="Mapa.dc.html" style="color: #8fa7ac; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Mapa</a>
+<a href="Asistente.dc.html" aria-label="Travel Agent" style="justify-self: center; width: 52px; height: 52px; border-radius: 50%; background: #ff6f96; color: #2a0713; display: grid; place-items: center; margin-top: -18px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></a>
+<a href="Presupuesto.dc.html" style="color: #e7f2f1; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>Presupuesto</a>
+<a href="Detalle.dc.html" style="color: #8fa7ac; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Documentos</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const C = ['#8b6cff','#ff7a45','#ff5c8a','#e0a43a','#3dbb6a','#4c9bff','#22b8c9','#c77dff'];
+    const D = [['Jue 3',2734194,120000],['Vie 4',0,300000],['Sáb 5',0,0],['Dom 6',0,1050000],['Lun 7',0,0],['Mar 8',0,0],['Mié 9',0,0],['Jue 10',0,0]];
+    const max = 2860000, f = (v) => '$ ' + v.toLocaleString('es-CO');
+    return { rows: D.map((d, i) => ({ d: d[0], dot: 'width:8px;height:8px;border-radius:50%;background:' + C[i],
+      s: 'width:' + (d[1] / max * 100) + '%;background:' + C[i], p: 'width:' + (d[2] / max * 100) + '%;background:' + C[i] + ';opacity:.4',
+      v: d[1] + d[2] ? f(d[1] + d[2]) : '—', col: d[1] ? '#e7f2f1' : d[2] ? '#f5c37a' : '#8fa7ac' })) };
+  }
+}
+</script>
+</body>
+</html>

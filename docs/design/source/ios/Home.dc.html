@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>iOS itinerario</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; background: #0b1a20; color: #e7f2f1; font: 400 14px/1.4 Figtree, system-ui, sans-serif; display: flex; flex-direction: column">
+<div style="padding: 56px 20px 10px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8fa7ac">Mañana salen · 3–10 dic</span><button type="button" aria-label="Tu cuenta" style="width: 36px; height: 36px; border-radius: 50%; border: 2px solid #e7f2f1; background: #8b6cff; color: #fff; font: 700 14px/1 Figtree, sans-serif">J</button></div>
+<div style="display: flex; align-items: center; gap: 10px"><h1 style="margin: 0; font: 800 28px/1.05 'Bricolage Grotesque', sans-serif">San Andrés, <span style="color: #ff6f96">los dos</span></h1><button type="button" aria-label="Configurar el viaje" style="width: 40px; height: 40px; border-radius: 12px; border: 1px solid #23404a; background: #12262e; color: #e7f2f1; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button></div>
+</div>
+
+<nav aria-label="Días" style="display: flex; gap: 6px; padding: 6px 20px 14px; overflow-x: auto">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="8">
+<button type="button" onClick="{{d.pick}}" aria-pressed="{{d.on}}" aria-label="{{d.aria}}" style="{{d.style}}"><span style="{{d.band}}"></span><small style="font-size: 9px; font-weight: 700; letter-spacing: .08em">{{d.dow}}</small><b style="font: 800 18px/1 'Bricolage Grotesque', sans-serif">{{d.n}}</b></button>
+</sc-for>
+</nav>
+
+<div style="flex: 1; overflow: hidden; padding: 0 20px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 12px; padding: 4px 0 14px">
+<span style="font: 800 48px/.9 'Bricolage Grotesque', sans-serif; color: {{c}}">{{day.n}}</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase">{{day.long}}</div><div style="color: #a9bec2; font-size: 13px">{{day.tag}}</div></div>
+<button type="button" aria-label="Agregar al día" style="width: 44px; height: 44px; border-radius: 50%; border: 1.5px dashed {{c}}; background: none; color: {{c}}; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<a href="Detalle.dc.html" style="display: grid; grid-template-columns: 44px 28px minmax(0, 1fr); gap: 10px; text-decoration: none; color: inherit">
+<span style="text-align: right; padding-top: 3px"><b style="display: block; font-size: 13px">{{r.t}}</b><span style="font-size: 11px; color: #8fa7ac">{{r.e}}</span></span>
+<span style="display: flex; flex-direction: column; align-items: center"><span style="{{r.badge}}"><sc-if value="{{r.plane}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2l-1.4 1.4L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3z"/></svg></sc-if><sc-if value="{{r.bed}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg></sc-if>{{r.b}}</span><span style="flex: 1; width: 2px; min-height: 12px; background: {{c}}; opacity: .5"></span></span>
+<span style="padding-bottom: 14px; display: flex; flex-direction: column; gap: 3px; min-width: 0"><b style="font-size: 14px">{{r.title}}</b><span style="font-size: 12px; color: #a9bec2">{{r.sub}}</span><sc-if value="{{r.chip}}" hint-placeholder-val="{{false}}"><span style="{{r.chipS}}">{{r.chip}}</span></sc-if></span>
+</a>
+</sc-for>
+</div>
+
+<nav aria-label="Secciones" style="height: 84px; padding: 8px 12px 26px; box-sizing: border-box; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; background: #0e2027; border-top: 1px solid #23404a; font-size: 10px; font-weight: 600; text-align: center">
+<a href="Home.dc.html" style="color: #e7f2f1; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Itinerario</a>
+<a href="Mapa.dc.html" style="color: #8fa7ac; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Mapa</a>
+<a href="Asistente.dc.html" aria-label="Travel Agent" style="justify-self: center; width: 52px; height: 52px; border-radius: 50%; background: #ff6f96; color: #2a0713; display: grid; place-items: center; margin-top: -18px; box-shadow: 0 6px 18px rgba(0,0,0,.4)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></a>
+<a href="Presupuesto.dc.html" style="color: #8fa7ac; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>Presupuesto</a>
+<a href="Detalle.dc.html" style="color: #8fa7ac; text-decoration: none; display: grid; justify-items: center; gap: 3px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Documentos</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 1 }; }
+  renderVals() {
+    const C = ['#8b6cff','#ff7a45','#ff5c8a','#e0a43a','#3dbb6a','#4c9bff','#22b8c9','#c77dff'];
+    const D = [['JUE',3,'jueves','Salida de Bucaramanga'],['VIE',4,'viernes','Llegada a San Andrés'],['SÁB',5,'sábado','Día completo en la isla'],['DOM',6,'domingo','Día completo en la isla'],['LUN',7,'lunes','Día de las Velitas'],['MAR',8,'martes','Festivo'],['MIÉ',9,'miércoles','Día libre'],['JUE',10,'jueves','Vuelo de regreso']];
+    const s = this.state.sel, c = C[s];
+    const R = (t, e, k, b, title, sub, chip, ck) => ({ t, e, k, b, title, sub, chip, ck });
+    const ROWS = [
+      [R('15:30','16:15','n','1','Salida a Palonegro','Arcos del Prado','Gastado $ 55.000','g'), R('16:52','17:55','p','','BGA → BOG · JA5621','En el aire 1 h 03 min','Gastado $ 2.562.160','g'), R('19:00','','b','','Llegada · Modelia Living','1 noche · salen vie 05:30','Voucher.pdf','d'), R('20:00','22:00','n','2','Cena en Salitre Plaza','Centro Comercial Salitre Plaza','$ 120.000','t')],
+      [R('05:30','','b','','Salida · Modelia Living','Check-out'), R('08:00','10:24','p','','BOG → ADZ · JA5360','En el aire 2 h 24 min','Pase de abordar.pdf','d'), R('11:00','13:30','n','3','Juan Valdez cafetería','Comida · 8 min a pie','$ 20.000','t'), R('14:00','14:45','n','4','Almuerzo · Sol y Sombra','Comida · 5 fotos','$ 50.000','t'), R('15:00','','b','','Llegada · Aqualina Inn','1 noche','Voucher.pdf','d'), R('17:30','19:00','n','5','Cocoloco en Sticky Bar','Sticky Bar','$ 150.000','t'), R('20:00','21:00','n','6','Cenar pasta fresca','Hotel Tower','$ 80.000','t')],
+      [R('08:15','09:00','n','7','Desayuno en La Sanducheria','Comida'), R('10:00','13:00','n','8','Playa Spratt Bight','Playa'), R('12:00','','b','','Salida · Aqualina Inn','Check-out'), R('13:15','14:15','q','?','Almuerzo en','Por decidir · 3 opciones'), R('15:00','','b','','Llegada · Grand Sirenis','Todo incluido · 1 noche')],
+      [R('12:00','','b','','Salida · Grand Sirenis','Check-out'), R('14:00','','m','','Alquilar moto','5 días · hasta el jueves 10','$ 600.000','t'), R('15:00','','b','','Llegada · Caribbean Raizal','4 noches'), R('19:00','21:00','n','9','Cena en La Regatta','Comida','$ 400.000','t'), R('—','','n','10','Waffles en Artigiani','Comida','$ 50.000','t')],
+      [R('—','','m','','Alquilar moto','Día 2 de 5'), R('—','16:00','n','11','Tour a Johnny Cay y el Acuario','Tour')],
+      [R('—','','m','','Alquilar moto','Día 3 de 5'), R('10:00','12:00','m','','Parasail','Sin lugar asignado')],
+      [R('—','','m','','Alquilar moto','Día 4 de 5')],
+      [R('09:30','','b','','Salida · Caribbean Raizal','Check-out'), R('10:00','','m','','Termina · Alquilar moto','Empezó el domingo 6'), R('12:06','14:15','p','','ADZ → BOG · JA5361','En el aire 2 h 09 min','Pase de abordar.pdf','d'), R('15:15','16:12','p','','BOG → BGA · JA5620','En el aire 57 min','Pase de abordar.pdf','d')]];
+    const CS = { t: 'align-self:flex-start;padding:2px 8px;border-radius:999px;font-size:11px;background:#183241;color:#c7d6d8', g: 'align-self:flex-start;padding:2px 8px;border-radius:999px;font-size:11px;background:#163a2a;color:#8fe3a8', d: 'align-self:flex-start;padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid ' + c + ';color:' + c };
+    const base = 'width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none;';
+    const rows = ROWS[s].map((r) => Object.assign({}, r, { plane: r.k === 'p', bed: r.k === 'b', chipS: CS[r.ck] || '',
+      badge: base + (r.k === 'q' || r.k === 'm' ? 'border:2px dashed ' + c + ';color:' + c : 'background:' + c + ';color:#10161a') }));
+    const days = D.map((d, i) => ({ dow: d[0], n: d[1], on: i === s, aria: 'Ir al ' + d[2] + ' ' + d[1], pick: () => this.setState({ sel: i }),
+      style: 'position:relative;overflow:hidden;flex:none;width:44px;height:56px;display:grid;justify-items:center;align-content:center;gap:2px;border-radius:10px;font:inherit;color:inherit;' + (i === s ? 'background:' + C[i] + ';color:#10161a;border:0' : 'background:#12262e;border:1px solid #23404a'),
+      band: 'position:absolute;inset:0 0 auto 0;height:3px;background:' + C[i] }));
+    return { days, rows, c, day: { n: D[s][1], long: D[s][2], tag: D[s][3] } };
+  }
+}
+</script>
+</body>
+</html>

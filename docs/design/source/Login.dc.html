@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Iniciar sesión</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b1a20}
+a{color:#ff8fb0}a:hover{color:#ffb3c9}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #0b1a20; color: #e7f2f1; font: 400 15px/1.5 Figtree, system-ui, sans-serif; display: flex; flex-wrap: wrap">
+
+<section aria-hidden="true" style="flex: 1 1 520px; min-height: 360px; position: relative; overflow: hidden; background: #0e2027; display: flex; flex-direction: column; justify-content: flex-end; padding: 48px">
+<div style="position: absolute; inset: 64px 48px auto 48px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{cols}}" as="c" hint-placeholder-count="8">
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: center">
+<span style="font: 800 22px/1 'Bricolage Grotesque', sans-serif; color: {{c.c}}">{{c.n}}</span>
+<span style="width: 3px; height: {{c.h}}px; border-radius: 2px; background: {{c.c}}; opacity: .7"></span>
+<sc-for list="{{c.dots}}" as="d" hint-placeholder-count="2"><span style="width: 14px; height: 14px; border-radius: 50%; background: {{c.c}}"></span></sc-for>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font: 800 44px/1.05 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; max-width: 480px; position: relative">Cada día con su color.<br><span style="color: #ff6f96">Todo el viaje en un vistazo.</span></p>
+</section>
+
+<section style="flex: 1 1 440px; display: grid; place-items: center; padding: 48px 24px">
+<div style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 18px">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: #ff6f96; color: #2a0713; display: grid; place-items: center; font: 800 22px/1 'Bricolage Grotesque', sans-serif">V</span>
+<div><h1 style="margin: 0 0 6px; font: 800 32px/1.1 'Bricolage Grotesque', sans-serif">Entra para planear</h1><p style="margin: 0; color: #a9bec2">Tus viajes, presupuestos y documentos quedan sincronizados entre la web y el iPhone.</p></div>
+
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #12262e; border: 1px solid #23404a">
+<span style="width: 34px; height: 34px; border-radius: 50%; background: #ff7a45; color: #2a0f05; display: grid; place-items: center; font-weight: 700">D</span>
+<span style="font-size: 14px">Daniela te invitó a <b>San Andrés, los dos</b></span>
+</div>
+
+<button type="button" style="height: 52px; border-radius: 12px; border: 1px solid #dadce0; background: #ffffff; color: #1f1f1f; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 12px">
+<span style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid #1f1f1f; display: grid; place-items: center; font: 800 12px/1 Figtree, sans-serif">G</span>
+Continuar con Google</button>
+<button type="button" disabled style="height: 52px; border-radius: 12px; border: 1px solid #23404a; background: none; color: #8fa7ac; font-weight: 600">Apple · próximamente</button>
+
+<p style="margin: 0; font-size: 12px; color: #8fa7ac">Solo usamos tu nombre, correo y foto de perfil. Al continuar aceptas los <a href="#">términos</a> y la <a href="#">política de privacidad</a>.</p>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const C = ['#8b6cff','#ff7a45','#ff5c8a','#e0a43a','#3dbb6a','#4c9bff','#22b8c9','#c77dff'];
+    const H = [120, 200, 150, 260, 90, 110, 60, 140], N = [3, 4, 5, 6, 7, 8, 9, 10], K = [3, 4, 2, 3, 1, 1, 0, 2];
+    return { cols: C.map((c, i) => ({ c, n: N[i], h: H[i], dots: Array.from({ length: K[i] }, () => ({})) })) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Especificación de datos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b1a20}
+code{font-family:'JetBrains Mono',monospace;font-size:12px;color:#ffc2d3}
+</style>
+</helmet>
+<div style="min-height: 1500px; background: #0b1a20; color: #e7f2f1; font: 400 14px/1.5 Figtree, system-ui, sans-serif">
+<main style="max-width: 1360px; margin: 0 auto; padding: 40px 24px; display: flex; flex-direction: column; gap: 28px">
+<div><p style="margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #8fa7ac">Auditoría del repo travel-planner · 2 dic 2026</p><h1 style="margin: 0; font: 800 38px/1.05 'Bricolage Grotesque', sans-serif">De hardcodeado a datos del viaje</h1></div>
+
+<section style="border-radius: 14px; background: #12262e; border: 1px solid #23404a; overflow: hidden">
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px; min-width: 980px">
+<thead><tr style="text-align: left; color: #8fa7ac; background: #0e2027"><th style="padding: 12px 16px; font-weight: 600; width: 22%">Lo que hoy está fijo</th><th style="padding: 12px 8px; font-weight: 600; width: 22%">Dónde vive</th><th style="padding: 12px 8px; font-weight: 600; width: 26%">En qué se convierte</th><th style="padding: 12px 16px; font-weight: 600">Dónde se guarda</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+<tr style="border-top: 1px solid #1c3540; vertical-align: top"><td style="padding: 10px 16px; font-weight: 600">{{r.a}}</td><td style="padding: 10px 8px"><code>{{r.b}}</code></td><td style="padding: 10px 8px; color: #c7d6d8">{{r.c}}</td><td style="padding: 10px 16px"><code>{{r.d}}</code></td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start">
+<section style="padding: 20px; border-radius: 14px; background: #12262e; border: 1px solid #23404a; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font: 700 20px/1.2 'Bricolage Grotesque', sans-serif">Tablas nuevas</h2>
+<sc-for list="{{tables}}" as="t" hint-placeholder-count="8">
+<div style="padding: 10px 12px; border-radius: 10px; background: #0b1a20"><code style="color: #9cc6ff; font-weight: 600">{{t.n}}</code><div style="font-size: 12px; color: #a9bec2; margin-top: 2px">{{t.f}}</div></div>
+</sc-for>
+</section>
+
+<section style="padding: 20px; border-radius: 14px; background: #12262e; border: 1px solid #23404a; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font: 700 20px/1.2 'Bricolage Grotesque', sans-serif">Herramientas de Travel Agent (app-use)</h2>
+<p style="margin: 0; font-size: 13px; color: #a9bec2">Lee desde la base de datos y usa la app como el usuario: cambia directo el plan, resalta lo que tocó y resume en el chat. Cada acción queda en un registro que se puede deshacer.</p>
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid #1c3540"><span style="{{t.s}}">{{t.k}}</span><span style="font-size: 13px"><code>{{t.n}}</code></span></div>
+</sc-for>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const R = [
+      ['Nombre «San Andrés, los dos»', 'Header.tsx · App.tsx (Login)', 'Destino + nombre al crear el viaje → «San Andrés, los dos»', 'trips.destination_label · trips.name'],
+      ['Fechas 4–9 dic y día por defecto 2026-12-05', 'trip.ts TRIP_START/END · blankItem', 'Inicio y fin del viaje; opción de ajustarlas a los vuelos', 'trips.start_date · end_date · dates_follow_flights'],
+      ['Origen BGA, escala BOG, destino ADZ', 'types.ts AirportCode · trip.ts AIR', 'Paradas elegidas con Places (ciudad + aeropuerto IATA)', 'trip_stops(pos, role, place_id, iata, city, lat, lng)'],
+      ['«Llegada a la isla», «Día completo en la isla», vista «La isla»', 'buildDays · facts · TripMap · derived.tsx', 'Textos y vista con el nombre de la parada destino', 'derivado de trip_stops.role = destino'],
+      ['ISLAND_BOUNDS, SEARCH_BOX, AREA', 'trip.ts', 'Área de búsqueda = viewport de Places de cada parada', 'trip_stops.bounds (json)'],
+      ['Vuelos semilla vuelo-1…4 y seedIfNeeded', 'trip.ts DEFAULT_FLIGHTS · repo.ts', 'Viaje vacío; crear vuelos a mano, por chat o desde el PDF', 'items (sin semilla)'],
+      ['Fechas especiales Velitas y Festivo', 'trip.ts SPECIAL', 'Lista editable + festivos del país destino', 'trip_special_days(date, label)'],
+      ['Paleta COLORS de los días', 'trip.ts COLORS', 'Paleta elegible; color estable por fecha', 'trips.palette · day_meta.color'],
+      ['Moneda COP y «los dos» en presupuesto', 'EditorDrawer · util money', 'Moneda, tope del viaje y número de viajeros', 'trips.currency · budget_cap'],
+      ['Un único gasto por actividad', 'items.spent', 'Varios gastos por actividad, con recibo y quién pagó', 'expenses'],
+      ['Login con código del viaje', 'App.tsx Login · api.login', 'Google OAuth e invitaciones por enlace', 'users · trip_members · invites'],
+      ['Notas globales en meta', 'meta.notes', 'Notas por viaje', 'trips.notes'],
+      ['Tema por atributo local', 'styles.css data-theme', 'Preferencia del usuario sincronizada', 'users.prefs (json)'],
+      ['Un solo viaje', 'repo.ts · /api/trip', 'Varios viajes por usuario, con selector', 'trips + trip_id en todas las tablas']
+    ];
+    const T = [['trips', 'id, owner_id, name, start_date, end_date, currency, budget_cap, palette, notes'], ['trip_stops', 'trip_id, pos, role (origen | escala | destino), place_id, iata, bounds'], ['trip_members · invites', 'user_id, role (dueño | editor | lector), token, expires_at'], ['documents', 'item_id, kind (pase | voucher | recibo | otro), file_key, mime, size, extracted (json)'], ['photos', 'item_id, file_key, taken_at, lat, lng, width, height'], ['expenses', 'trip_id, item_id?, amount, paid_by, split, receipt_doc_id, date'], ['chat_threads · chat_messages', 'trip_id, role, content, attachments, tool_calls (json)'], ['agent_actions', 'thread_id, tool, target_id, before / after (json), status (aplicada | deshecha)']];
+    const W = 'padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;text-align:center;align-self:start;';
+    const L = [['Leer', 'get_trip · get_day(day) · list_items(filtro) · get_budget'], ['Escribir', 'create_item · update_item · move_item · delete_item · set_day_transport'], ['Dinero', 'add_expense · set_budget · export_xlsx'], ['Google', 'places_search_text · places_details · routes_compute (usa la caché route_legs)'], ['Archivos', 'read_document · read_photo · attach_to_item'], ['Interfaz', 'ui_select_day · ui_focus_map · ui_highlight(item) · ui_open(búsqueda | presupuesto | viaje)'], ['Web', 'web_search · update_trip_settings · undo(action_id)']];
+    return { rows: R.map((r) => ({ a: r[0], b: r[1], c: r[2], d: r[3] })), tables: T.map((t) => ({ n: t[0], f: t[1] })),
+      tools: L.map((l, i) => ({ k: l[0], n: l[1], s: W + (i === 1 || i === 2 || i === 4 ? 'background:#3a1626;color:#ffc2d3' : 'background:#183241;color:#c7d6d8') })) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio del viaje</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; min-height: 1140px; background: #0b1a20; color: #e7f2f1; font: 400 14px/1.45 Figtree, system-ui, sans-serif; display: flex; flex-wrap: wrap">
+
+<section aria-label="Itinerario" style="flex: 1 1 620px; max-width: 720px; min-width: 0; border-right: 1px solid #23404a; display: flex; flex-direction: column">
+<div style="padding: 22px 28px 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #8fa7ac"><span>3 al 10 de diciembre de 2026 · 8 días · 2 viajeros</span><span role="status" style="display: flex; align-items: center; gap: 6px; letter-spacing: .02em; text-transform: none; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 50%; background: #3dbb6a"></span>Sincronizado</span></div>
+<div style="display: flex; align-items: center; gap: 12px">
+<h1 style="margin: 0; font: 800 38px/1.05 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em">San Andrés, <span style="color: #ff6f96">los dos</span></h1>
+<button type="button" onClick="{{openTrip}}" aria-label="Configurar el viaje" title="Configurar el viaje" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #23404a; background: #12262e; color: #e7f2f1; font: inherit; display: grid; place-items: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px">
+<span style="padding: 5px 11px; border-radius: 999px; background: #183241"><b>Mañana</b> salen</span>
+<span style="padding: 5px 11px; border-radius: 999px; background: #183241"><b>6</b> noches en San Andrés</span>
+<span style="padding: 5px 11px; border-radius: 999px; background: #183241"><b>14</b> actividades</span>
+<button type="button" onClick="{{openSearch}}" style="padding: 5px 11px; border-radius: 999px; background: none; border: 1px dashed #3c5d68; color: #e7f2f1; font: inherit; cursor: pointer"><b>9</b> sitios guardados sin asignar</button>
+</div>
+</div>
+
+<nav aria-label="Días del viaje" style="display: grid; grid-template-columns: repeat(8, minmax(56px, 1fr)); gap: 8px; padding: 0 28px 18px; overflow-x: auto">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="8">
+<button type="button" onClick="{{d.pick}}" aria-pressed="{{d.on}}" aria-label="{{d.aria}}" style="{{d.style}}"><span style="{{d.band}}"></span><small style="font-size: 10px; font-weight: 700; letter-spacing: .08em">{{d.dow}}</small><b style="font: 800 20px/1 'Bricolage Grotesque', sans-serif">{{d.n}}</b><i style="font-style: normal; font-size: 11px; opacity: .85">{{d.count}}</i></button>
+</sc-for>
+</nav>
+
+<sc-if value="{{banner}}" hint-placeholder-val="{{false}}">
+<div role="status" style="margin: 0 28px 12px; padding: 10px 14px; border-radius: 12px; background: #2a1420; border: 1px solid #5a2333; display: flex; align-items: center; gap: 10px; font-size: 13px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff8fb0" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+<span style="flex: 1"><b>Travel Agent</b> hizo 3 cambios en el sábado 5</span>
+<button type="button" onClick="{{undo}}" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #5a2333; background: none; color: #ffc2d3; font: inherit; font-weight: 600; cursor: pointer">Deshacer</button>
+</div>
+</sc-if>
+
+<div style="border-top: 1px solid #23404a; padding: 20px 28px 28px; display: flex; flex-direction: column; flex: 1">
+<div style="display: flex; align-items: center; gap: 14px; margin-bottom: 14px">
+<span style="font: 800 58px/.9 'Bricolage Grotesque', sans-serif; color: {{c}}">{{day.n}}</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase">{{day.long}}</div><div style="color: #a9bec2">{{day.tag}}</div></div>
+<button type="button" style="display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid {{c}}; background: transparent; color: {{c}}; font: inherit; font-weight: 600; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 17h2v-4l-3-3h-3l-2-3H5L3 11v6h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>{{day.mode}}</button>
+<button type="button" style="display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px dashed {{c}}; background: transparent; color: {{c}}; font: inherit; font-weight: 600; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar</button>
+</div>
+
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 56px 34px minmax(0, 1fr) 36px; column-gap: 12px">
+<div style="text-align: right; padding-top: 4px"><div style="font-weight: 700; font-variant-numeric: tabular-nums">{{r.t}}</div><div style="font-size: 12px; color: #8fa7ac">{{r.e}}</div></div>
+<div style="display: flex; flex-direction: column; align-items: center"><span style="{{r.badge}}"><sc-if value="{{r.plane}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2l-1.4 1.4L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3z"/></svg></sc-if><sc-if value="{{r.bed}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg></sc-if><sc-if value="{{r.car}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 17h2v-4l-3-3h-3l-2-3H5L3 11v6h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></sc-if>{{r.b}}</span><span style="flex: 1; width: 2px; min-height: 18px; background: {{c}}; opacity: .5"></span></div>
+<button type="button" onClick="{{r.open}}" aria-label="{{r.view}}" style="{{r.boxS}}">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px"><sc-if value="{{r.pre}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; letter-spacing: .1em; color: {{c}}">{{r.pre}}</span></sc-if><b style="font-size: 15px">{{r.title}}</b><sc-if value="{{r.clip}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a9bec2" stroke-width="2" stroke-linecap="round" role="img" aria-label="{{r.clip}}"><path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l8.5-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.3-2.4l7.9-7.9"/></svg></sc-if></span>
+<span style="color: #a9bec2; font-size: 13px">{{r.sub}}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-if value="{{r.agent}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #3a1626; color: #ffc2d3"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>{{r.agent}}</span></sc-if>
+<sc-for list="{{r.chips}}" as="ch" hint-placeholder-count="1"><span style="{{ch.s}}">{{ch.l}}</span></sc-for>
+</span>
+</button>
+<button type="button" aria-label="{{r.edit}}" style="width: 36px; height: 36px; border-radius: 10px; border: 0; background: none; color: #8fa7ac; display: grid; place-items: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+</div>
+<sc-if value="{{r.leg}}" hint-placeholder-val="{{false}}"><div style="display: grid; grid-template-columns: 56px 34px minmax(0, 1fr); column-gap: 12px; margin: -12px 0 8px"><span></span><span style="display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; border: 2px solid {{c}}"></span></span><span style="font-size: 12px; color: #8fa7ac">{{r.leg}}</span></div></sc-if>
+</sc-for>
+
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0 0 102px; border-top: 1px dashed #23404a; color: #a9bec2"><span>Presupuesto del día</span><b style="color: #e7f2f1">{{day.budget}}</b></div>
+</div>
+</section>
+
+<section aria-label="Mapa" style="flex: 999 1 520px; min-width: 0; min-height: 760px; position: relative; overflow: hidden; background: #0a2430">
+<div style="position: absolute; left: 50%; top: 50%; width: 700px; height: 900px; margin: -450px 0 0 -350px">
+<svg width="700" height="900" viewBox="0 0 700 900" style="position: absolute; inset: 0" aria-hidden="true">
+<path d="M380 140C425 122 452 168 442 220C432 282 402 322 406 392C410 472 390 562 360 640C340 700 300 742 278 720C254 694 270 640 284 590C300 520 290 450 300 380C310 300 330 196 380 140Z" fill="#163a46" stroke="#2f5d6b" stroke-width="2"/>
+<ellipse cx="505" cy="108" rx="16" ry="11" fill="#163a46" stroke="#2f5d6b" stroke-width="2"/>
+<ellipse cx="540" cy="300" rx="12" ry="8" fill="#163a46" stroke="#2f5d6b" stroke-width="2"/>
+<path d="{{route}}" fill="none" stroke="{{c}}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="{{route2}}" fill="none" stroke="{{c}}" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
+<path d="{{dash}}" fill="none" stroke="#d6dfe0" stroke-opacity=".5" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
+</svg>
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="5"><span style="{{p.s}}"><sc-if value="{{p.plane}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2l-1.4 1.4L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3z"/></svg></sc-if><sc-if value="{{p.bed}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg></sc-if>{{p.l}}</span></sc-for>
+<sc-if value="{{cursor}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; left: 444px; top: 252px; display: flex; align-items: flex-start; gap: 2px; pointer-events: none">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l16 9-7 2-3 7z" fill="#ff6f96" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<span style="margin-top: 16px; padding: 3px 9px; border-radius: 999px; background: #ff6f96; color: #2a0713; font-size: 12px; font-weight: 700; white-space: nowrap">Travel Agent</span>
+</div>
+</sc-if>
+</div>
+
+<label style="position: absolute; top: 16px; left: 20px; right: 88px; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; background: #12262e; border: 1px solid {{searchBorder}}; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8fa7ac" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="search" onClick="{{openSearch}}" value="{{q}}" placeholder="Buscar playas, restaurantes, sitios…" aria-label="Buscar sitios" style="flex: 1; min-width: 0; background: none; border: 0; color: #e7f2f1; font: inherit; outline: none"><sc-if value="{{searchOpen}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{close}}" aria-label="Cerrar búsqueda" style="width: 32px; height: 32px; border: 0; border-radius: 8px; background: #183241; color: #e7f2f1; font: inherit; cursor: pointer">×</button></sc-if></label>
+
+<button type="button" onClick="{{openUser}}" aria-label="Tu cuenta" aria-expanded="{{userOpen}}" style="position: absolute; top: 16px; right: 20px; width: 50px; height: 50px; border-radius: 50%; border: 2px solid #e7f2f1; background: #8b6cff; color: #fff; font: 700 18px/1 Figtree, sans-serif; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.35)">J</button>
+
+<div style="position: absolute; top: 76px; left: 20px; display: flex; flex-wrap: wrap; gap: 8px">
+<div role="group" aria-label="Días en el mapa" style="display: flex; border: 1px solid #23404a; border-radius: 12px; overflow: hidden; background: #12262e"><button type="button" style="height: 40px; padding: 0 14px; border: 0; background: {{c}}; color: #10161a; font: inherit; font-weight: 700; cursor: pointer">{{day.short}}</button><button type="button" style="height: 40px; padding: 0 14px; border: 0; background: none; color: #e7f2f1; font: inherit; cursor: pointer">Todo el viaje</button></div>
+<div role="group" aria-label="Vista del mapa" style="display: flex; border: 1px solid #23404a; border-radius: 12px; overflow: hidden; background: #12262e"><button type="button" style="height: 40px; padding: 0 14px; border: 0; background: #e7f2f1; color: #0b1a20; font: inherit; font-weight: 700; cursor: pointer">San Andrés</button><button type="button" style="height: 40px; padding: 0 14px; border: 0; background: none; color: #e7f2f1; font: inherit; cursor: pointer">Vuelos</button></div>
+</div>
+
+<div style="position: absolute; left: 20px; bottom: 20px; max-width: 300px; padding: 10px 14px; border-radius: 12px; background: #12262e; border: 1px solid #23404a; font-size: 13px"><b style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{c}}"></span>{{day.routeTitle}}</b><span style="color: #a9bec2">{{day.route}}</span></div>
+
+<div style="position: absolute; right: 20px; bottom: 20px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+<button type="button" onClick="{{toggleAgent}}" aria-label="{{agentLabel}}" title="Travel Agent" aria-pressed="{{agentOpen}}" style="{{agentFab}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></button>
+<a href="Presupuesto.dc.html" aria-label="Presupuesto" title="Presupuesto" style="width: 56px; height: 56px; border-radius: 50%; background: #12262e; border: 1px solid #23404a; color: #8fe3a8; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.35)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg></a>
+<div style="display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; border: 1px solid #23404a; background: #12262e"><button type="button" aria-label="Acercar" style="width: 52px; height: 46px; border: 0; background: none; color: #e7f2f1; font: 600 22px/1 Figtree, sans-serif; cursor: pointer">+</button><button type="button" aria-label="Alejar" style="width: 52px; height: 46px; border: 0; border-top: 1px solid #23404a; background: none; color: #e7f2f1; font: 600 22px/1 Figtree, sans-serif; cursor: pointer">−</button></div>
+</div>
+
+<sc-if value="{{agentOpen}}" hint-placeholder-val="{{false}}">
+<div role="dialog" aria-label="Travel Agent" style="position: absolute; right: 92px; bottom: 20px; width: 420px; max-width: calc(100% - 112px); height: 640px; border-radius: 18px; background: #0e2027; border: 1px solid #2f5d6b; box-shadow: 0 18px 48px rgba(0,0,0,.5); display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 12px 14px; border-bottom: 1px solid #23404a; display: flex; align-items: center; gap: 10px">
+<span style="width: 34px; height: 34px; border-radius: 10px; background: #ff6f96; color: #2a0713; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></span>
+<div style="flex: 1"><b>Travel Agent</b><div style="font-size: 12px; color: #8fa7ac">gemini-4-neon · ve y usa la app contigo</div></div>
+<button type="button" onClick="{{close}}" aria-label="Cerrar Travel Agent" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid #23404a; background: none; color: #e7f2f1; font: inherit; cursor: pointer">×</button>
+</div>
+<div style="padding: 8px 14px; border-bottom: 1px solid #23404a; font-size: 12px; color: #a9bec2; display: flex; align-items: center; gap: 6px">Viendo contigo: <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: #183241; color: #e7f2f1"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{c}}"></span>{{day.short}}</span><span>· mapa · presupuesto</span></div>
+<div style="flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="align-self: flex-end; max-width: 88%; padding: 9px 13px; border-radius: 14px 14px 4px 14px; background: #183241">El sábado nos falta dónde almorzar. Elige entre las opciones que guardamos y deja tiempo para llegar al Grand Sirenis a las 3.</div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #8fa7ac">
+<li>✓ Abrió el sábado 5</li>
+<li>✓ Comparó las 3 opciones del almuerzo con Routes API</li>
+<li>✓ Editó el almuerzo, la playa y agregó un traslado</li>
+</ul>
+<sc-if value="{{applied}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 94%">
+<p style="margin: 0">Listo, hice 3 cambios en el sábado 5:</p>
+<p style="margin: 0; color: #c7d6d8">• Elegí <b style="color: #e7f2f1">Restaurante Doña Juana y Flia</b> (opción C) para el almuerzo, de 13:00 a 14:15. Es la más cerca de la playa.<br>• La playa ahora termina a las 12:45.<br>• Agregué un taxi a las 14:30 para llegar al hotel a las 3.</p>
+<p style="margin: 0; font-size: 13px; color: #a9bec2">Los marqué en el plan. <button type="button" onClick="{{undo}}" style="border: 0; padding: 0; background: none; color: #ff8fb0; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer">Deshacer los 3</button></p>
+</div>
+</sc-if>
+<sc-if value="{{undone}}" hint-placeholder-val="{{false}}"><p style="margin: 0; color: #c7d6d8">Deshice los 3 cambios; el sábado quedó como estaba. ¿Busco otra opción?</p></sc-if>
+<div style="align-self: flex-end; max-width: 88%; padding: 9px 13px; border-radius: 14px 14px 4px 14px; background: #183241">¿Y cómo va a estar el clima el lunes para el tour?</div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9cc6ff"><span style="width: 8px; height: 8px; border-radius: 50%; background: #4c9bff"></span>Buscando en internet…</div>
+</div>
+<div style="padding: 10px 12px 12px; border-top: 1px solid #23404a">
+<div style="display: flex; align-items: flex-end; gap: 6px; padding: 6px; border-radius: 14px; background: #12262e; border: 1px solid #23404a">
+<button type="button" aria-label="Adjuntar PDF o foto" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: #183241; color: #e7f2f1; display: grid; place-items: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l8.5-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.3-2.4l7.9-7.9"/></svg></button>
+<textarea rows="1" aria-label="Mensaje para Travel Agent" placeholder="Pídele que cambie algo del viaje…" style="flex: 1; min-width: 0; resize: none; background: none; border: 0; color: #e7f2f1; font: inherit; padding: 10px 4px; outline: none"></textarea>
+<button type="button" aria-label="Buscar en internet" aria-pressed="true" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid #4c9bff; background: none; color: #9cc6ff; display: grid; place-items: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></button>
+<button type="button" aria-label="Enviar" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: #ff6f96; color: #2a0713; display: grid; place-items: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{searchOpen}}" hint-placeholder-val="{{false}}">
+<div role="dialog" aria-label="Resultados de búsqueda" style="position: absolute; top: 72px; left: 20px; right: 20px; max-width: 860px; max-height: 760px; border-radius: 16px; background: #0e2027; border: 1px solid #2f5d6b; box-shadow: 0 18px 48px rgba(0,0,0,.5); display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 12px 14px; border-bottom: 1px solid #23404a; display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<span style="font-size: 12px; color: #8fa7ac; margin-right: 4px">Buscar en San Andrés:</span>
+<sc-for list="{{cats}}" as="k" hint-placeholder-count="6"><button type="button" style="height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #23404a; background: none; color: #e7f2f1; font: inherit; font-size: 13px; cursor: pointer">{{k}}</button></sc-for>
+<button type="button" style="height: 32px; padding: 0 12px; border-radius: 999px; border: 0; background: #183241; color: #e7f2f1; font: inherit; font-size: 13px; cursor: pointer">Mis guardados · 26</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+<div style="flex: 1 1 320px; min-width: 0; padding: 8px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid #23404a">
+<sc-for list="{{results}}" as="x" hint-placeholder-count="5">
+<sc-if value="{{x.head}}" hint-placeholder-val="{{false}}"><div style="padding: 10px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8fa7ac">{{x.head}}</div></sc-if>
+<button type="button" onClick="{{x.pick}}" aria-pressed="{{x.on}}" style="{{x.s}}">
+<span style="{{x.icon}}">{{x.n}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><b>{{x.name}}</b><span style="font-size: 12px; color: #a9bec2">{{x.sub}}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{x.uses}}" as="u" hint-placeholder-count="1"><span style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #183241"><span style="{{u.dot}}"></span>{{u.l}}</span></sc-for></span></span>
+</button>
+</sc-for>
+<button type="button" style="display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; border: 1px dashed #3c5d68; background: none; color: #e7f2f1; font: inherit; text-align: left; margin-top: 6px; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span><b>Marcar «restaurante» a mano en el mapa</b><br><span style="font-size: 12px; color: #a9bec2">Toca el sitio exacto y queda guardado</span></span></button>
+</div>
+<div style="flex: 1 1 300px; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div><div style="font: 700 20px/1.2 'Bricolage Grotesque', sans-serif">{{pv.name}}</div><div style="font-size: 13px; color: #a9bec2">{{pv.sub}}</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-if value="{{pv.choose}}" hint-placeholder-val="{{false}}"><button type="button" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: #ff5c8a; color: #2a0713; font: inherit; font-weight: 700; cursor: pointer">{{pv.choose}}</button></sc-if>
+<button type="button" style="{{pv.saveStyle}}">{{pv.save}}</button>
+</div>
+<div><div style="font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8fa7ac; margin-bottom: 8px">Nueva actividad el…</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><sc-for list="{{dayPills}}" as="dp" hint-placeholder-count="8"><button type="button" aria-label="{{dp.aria}}" style="{{dp.s}}">{{dp.l}}</button></sc-for></div></div>
+<div><div style="font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8fa7ac; margin-bottom: 8px">Agregar como opción de…</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{optTargets}}" as="o" hint-placeholder-count="3"><button type="button" style="display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px 10px; border-radius: 10px; border: 1px solid #23404a; background: #12262e; color: #e7f2f1; font: inherit; font-size: 13px; text-align: left; cursor: pointer"><span style="{{o.dot}}"></span><span style="flex: 1">{{o.l}}</span><span style="color: #8fa7ac; font-size: 12px">{{o.m}}</span></button></sc-for></div></div>
+<a href="#" style="font-size: 13px">Ver en Google Maps</a>
+</div>
+</div>
+<div style="padding: 8px 14px; border-top: 1px solid #23404a; display: flex; justify-content: space-between; font-size: 12px; color: #8fa7ac"><span>↑ ↓ para moverte · Enter elige · Esc cierra</span><span>con la tecnología de Google</span></div>
+</div>
+</sc-if>
+
+<sc-if value="{{userOpen}}" hint-placeholder-val="{{false}}">
+<div role="dialog" aria-label="Tu cuenta" style="position: absolute; top: 76px; right: 20px; width: 320px; max-width: calc(100% - 40px); border-radius: 16px; background: #0e2027; border: 1px solid #2f5d6b; box-shadow: 0 18px 48px rgba(0,0,0,.5); padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; border-radius: 50%; background: #8b6cff; display: grid; place-items: center; font-weight: 700; font-size: 18px">J</span><div style="flex: 1; min-width: 0"><b>Joseph Vergel</b><div style="font-size: 12px; color: #a9bec2">Cuenta de Google · [tu correo]</div></div><button type="button" onClick="{{close}}" aria-label="Cerrar" style="width: 36px; height: 36px; border-radius: 10px; border: 0; background: #183241; color: #e7f2f1; font: inherit; cursor: pointer">×</button></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8fa7ac">Mis viajes</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: #12262e; border: 1px solid #23404a"><span style="display: flex; gap: 2px"><span style="width: 4px; height: 24px; border-radius: 2px; background: #8b6cff"></span><span style="width: 4px; height: 24px; border-radius: 2px; background: #ff7a45"></span><span style="width: 4px; height: 24px; border-radius: 2px; background: #ff5c8a"></span><span style="width: 4px; height: 24px; border-radius: 2px; background: #e0a43a"></span></span><span style="flex: 1"><b>San Andrés, los dos</b><br><span style="font-size: 12px; color: #a9bec2">3–10 dic 2026</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3dbb6a" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
+<a href="NuevoViaje.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 42px; border-radius: 12px; border: 1px dashed #3c5d68; color: #e7f2f1; text-decoration: none; font-weight: 600">+ Nuevo viaje</a></div>
+<div role="group" aria-label="Tema" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid #23404a; border-radius: 10px; overflow: hidden"><button type="button" style="height: 38px; border: 0; background: none; color: #e7f2f1; font: inherit; cursor: pointer">Claro</button><button type="button" aria-pressed="true" style="height: 38px; border: 0; background: #e7f2f1; color: #0b1a20; font: inherit; font-weight: 700; cursor: pointer">Oscuro</button><button type="button" style="height: 38px; border: 0; background: none; color: #e7f2f1; font: inherit; cursor: pointer">Sistema</button></div>
+<label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; font-size: 13px">Travel Agent puede buscar en internet<input type="checkbox" checked style="width: 20px; height: 20px; accent-color: #ff6f96"></label>
+<a href="Login.dc.html" style="color: #ff8fb0; font-size: 13px; font-weight: 600">Cerrar sesión</a>
+</div>
+</sc-if>
+
+<sc-if value="{{fi}}" hint-placeholder-val="{{false}}">
+<aside role="dialog" aria-label="{{fi.aria}}" style="position: absolute; top: 0; right: 0; bottom: 0; width: 460px; max-width: 100%; background: #0e2027; border-left: 1px solid #2f5d6b; box-shadow: -18px 0 48px rgba(0,0,0,.45); display: flex; flex-direction: column">
+<header style="padding: 18px 20px 14px; border-bottom: 4px solid {{fi.c}}; display: flex; align-items: flex-start; gap: 8px">
+<div style="flex: 1; min-width: 0"><div style="font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: {{fi.c}}">{{fi.kind}} · {{fi.when}}</div><h2 style="margin: 4px 0 0; font: 800 22px/1.15 'Bricolage Grotesque', sans-serif">{{fi.title}}</h2></div>
+<button type="button" aria-label="Editar" title="Editar" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid #23404a; background: none; color: #e7f2f1; display: grid; place-items: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+<button type="button" onClick="{{close}}" aria-label="Cerrar" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid #23404a; background: none; color: #e7f2f1; font: 600 18px/1 Figtree, sans-serif; cursor: pointer">×</button>
+</header>
+<div style="flex: 1; overflow: auto; padding: 18px 20px 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{fi.fields}}" as="f" hint-placeholder-count="6"><div style="display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; font-size: 14px"><span style="color: #8fa7ac">{{f.l}}</span><span>{{f.v}}</span></div></sc-for>
+</div>
+<section aria-label="Adjuntos" style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #23404a; padding-top: 16px">
+<h3 style="margin: 0; display: flex; align-items: center; gap: 8px; font: 700 16px/1.2 'Bricolage Grotesque', sans-serif"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l8.5-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.3-2.4l7.9-7.9"/></svg>{{fi.attTitle}}</h3>
+<sc-if value="{{fi.noAtt}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-size: 13px; color: #8fa7ac">Esta actividad no tiene archivos ni fotos.</p></sc-if>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{fi.att}}" as="a" hint-placeholder-count="3">
+<button type="button" aria-label="{{a.aria}}" style="display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; color: #e7f2f1; font: inherit; text-align: left; cursor: pointer; min-width: 0">
+<span style="{{a.thumb}}"><sc-if value="{{a.pdf}}" hint-placeholder-val="{{false}}"><span style="display: flex; flex-direction: column; gap: 5px; width: 56%"><span style="height: 5px; border-radius: 2px; background: #9aa9ab"></span><span style="height: 5px; border-radius: 2px; background: #c3cdce"></span><span style="height: 5px; width: 70%; border-radius: 2px; background: #c3cdce"></span><span style="align-self: flex-start; margin-top: 6px; padding: 1px 5px; border-radius: 3px; background: #b3261e; color: #fff; font-size: 10px; font-weight: 800">PDF</span></span></sc-if><sc-if value="{{a.photo}}" hint-placeholder-val="{{false}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(231,242,241,.55)" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></sc-if></span>
+<span style="font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{a.name}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+</div>
+</aside>
+</sc-if>
+</section>
+
+<sc-if value="{{tripOpen}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; inset: 0; background: rgba(4,12,15,.66)">
+<div role="dialog" aria-label="Configuración del viaje" style="position: absolute; left: 50%; top: 88px; transform: translateX(-50%); width: 640px; max-width: calc(100% - 32px); border-radius: 20px; background: #0e2027; border: 1px solid #2f5d6b; box-shadow: 0 24px 64px rgba(0,0,0,.55); padding: 22px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-start; gap: 12px"><div style="flex: 1"><div style="font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #8fa7ac">Configuración del viaje</div><h2 style="margin: 2px 0 0; font: 800 28px/1.1 'Bricolage Grotesque', sans-serif">San Andrés, <span style="color: #ff6f96">los dos</span></h2></div><button type="button" onClick="{{close}}" aria-label="Cerrar" style="width: 40px; height: 40px; border-radius: 12px; border: 1px solid #23404a; background: none; color: #e7f2f1; font: inherit; cursor: pointer">×</button></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 13px">
+<div style="padding: 10px 12px; border-radius: 12px; background: #12262e"><div style="color: #a9bec2; font-size: 12px">Destino</div><b>San Andrés · ADZ</b></div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #12262e"><div style="color: #a9bec2; font-size: 12px">Origen</div><b>Bucaramanga · BGA</b></div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #12262e"><div style="color: #a9bec2; font-size: 12px">Fechas</div><b>3–10 dic 2026</b></div>
+</div>
+<a href="NuevoViaje.dc.html" style="font-size: 13px; margin-top: -6px">Editar destino, nombre y fechas</a>
+<div role="tablist" aria-label="Secciones" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; border-radius: 12px; background: #12262e"><sc-for list="{{tabs}}" as="tb" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{tb.on}}" onClick="{{tb.pick}}" style="{{tb.s}}">{{tb.l}}</button></sc-for></div>
+
+<sc-if value="{{tab0}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 38px; height: 38px; border-radius: 50%; background: #8b6cff; display: grid; place-items: center; font-weight: 700">J</span><div style="flex: 1"><b>Joseph</b> <span style="color: #8fa7ac">(tú)</span><div style="font-size: 12px; color: #a9bec2">Organiza el viaje</div></div></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 38px; height: 38px; border-radius: 50%; background: #ff7a45; color: #2a0f05; display: grid; place-items: center; font-weight: 700">D</span><div style="flex: 1"><b>Daniela</b><div style="font-size: 12px; color: #a9bec2">Se unió con el enlace</div></div><select aria-label="Permiso de Daniela" style="height: 40px; border-radius: 10px; background: #12262e; border: 1px solid #23404a; color: #e7f2f1; font: inherit; padding: 0 8px"><option>Puede editar</option><option>Solo ver</option></select></div>
+<div style="display: flex; gap: 8px; padding: 10px; border-radius: 12px; border: 1px dashed #3c5d68; align-items: center"><span style="flex: 1; font-size: 13px; color: #a9bec2">Invita con un enlace; entran con su cuenta de Google.</span><button type="button" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: #e7f2f1; color: #0b1a20; font: inherit; font-weight: 700; cursor: pointer">Copiar enlace</button></div>
+</div>
+</sc-if>
+<sc-if value="{{tab1}}" hint-placeholder-val="{{false}}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #a9bec2">Moneda<select style="height: 44px; border-radius: 10px; background: #12262e; border: 1px solid #23404a; color: #e7f2f1; font: inherit; font-size: 14px; padding: 0 10px"><option>COP · peso colombiano</option><option>USD</option><option>EUR</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #a9bec2">Tope del viaje<input value="$ 5.000.000" style="height: 44px; border-radius: 10px; background: #12262e; border: 1px solid #23404a; color: #e7f2f1; font: inherit; font-size: 14px; padding: 0 12px"></label>
+<label style="grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 44px">Dividir los gastos en partes iguales entre los 2<input type="checkbox" checked style="width: 20px; height: 20px; accent-color: #ff6f96"></label>
+</div>
+</sc-if>
+<sc-if value="{{tab2}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 40px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #3dbb6a"></span><span style="flex: 1"><b>Lun 7</b> · Día de las Velitas</span><button type="button" aria-label="Quitar Día de las Velitas" style="width: 36px; height: 36px; border: 0; background: none; color: #8fa7ac; font: inherit; cursor: pointer">×</button></div>
+<div style="display: flex; align-items: center; gap: 10px; min-height: 40px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #4c9bff"></span><span style="flex: 1"><b>Mar 8</b> · Festivo</span><button type="button" aria-label="Quitar Festivo" style="width: 36px; height: 36px; border: 0; background: none; color: #8fa7ac; font: inherit; cursor: pointer">×</button></div>
+<div style="display: flex; gap: 8px"><input type="date" aria-label="Fecha" value="2026-12-09" style="height: 42px; border-radius: 10px; background: #12262e; border: 1px solid #23404a; color: #e7f2f1; font: inherit; padding: 0 10px; color-scheme: dark"><input aria-label="Nombre de la fecha" placeholder="Ej. aniversario" style="flex: 1; min-width: 0; height: 42px; border-radius: 10px; background: #12262e; border: 1px solid #23404a; color: #e7f2f1; font: inherit; padding: 0 10px"><button type="button" style="height: 42px; padding: 0 14px; border-radius: 10px; border: 0; background: #e7f2f1; color: #0b1a20; font: inherit; font-weight: 700; cursor: pointer">Agregar</button></div>
+<label style="display: flex; align-items: center; justify-content: space-between; min-height: 44px">Traer los festivos de Colombia<input type="checkbox" checked style="width: 20px; height: 20px; accent-color: #ff6f96"></label>
+</div>
+</sc-if>
+<div style="font-size: 12px; color: #8fa7ac">Los cambios se guardan solos.</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"overlay":{"editor":"enum","options":["ninguno","agente","busqueda","viaje","perfil","ficha"],"default":"ninguno"},"$preview":{"width":1440,"height":1140}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { ov: null, sel: null, tab: 0, pick: 0, undone: false, seen: false, fd: null, fi: null }; }
+  renderVals() {
+    const C = ['#8b6cff','#ff7a45','#ff5c8a','#e0a43a','#3dbb6a','#4c9bff','#22b8c9','#c77dff'];
+    const ov = this.state.ov ?? this.props.overlay ?? 'ninguno';
+    const agentOpen = ov === 'agente';
+    const applied = !this.state.undone && (agentOpen || this.state.seen);
+    const s = this.state.sel ?? (agentOpen ? 2 : 1);
+    const c = C[s];
+    const go = (o) => () => this.setState(o);
+    const D = [
+      ['JUE',3,'jueves','Salida de Bucaramanga · noche en Bogotá','4 planes','$ 120.000','Carro'],
+      ['VIE',4,'viernes','Llegada a San Andrés','6 planes','$ 300.000','Carro +2'],
+      ['SÁB',5,'sábado','Día completo en la isla','4 planes','$ 0','A pie'],
+      ['DOM',6,'domingo','Día completo en la isla','4 planes','$ 1.050.000','Moto'],
+      ['LUN',7,'lunes','Día de las Velitas','1 plan','$ 0','Moto'],
+      ['MAR',8,'martes','Festivo','1 plan','$ 0','Moto'],
+      ['MIÉ',9,'miércoles','Día completo en la isla','libre','$ 0','Moto'],
+      ['JUE',10,'jueves','Vuelo de regreso en la tarde','2 planes','$ 0','Carro']];
+    const ST = { t: 'padding:3px 9px;border-radius:999px;font-size:12px;background:#183241;color:#c7d6d8', g: 'padding:3px 9px;border-radius:999px;font-size:12px;background:#163a2a;color:#8fe3a8', d: 'padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid ' + c + ';color:' + c, o: 'padding:3px 9px;border-radius:999px;font-size:12px;border:1px dashed ' + c + ';color:#e7f2f1' };
+    const R = (t, e, k, b, title, sub, chips, x) => Object.assign({ t, e, k, b, title, sub, chips: (chips || []).map((q) => ({ l: q[0], s: ST[q[1]], k: q[1] })) }, x || {});
+    const moto = (n) => R('—', '', 'm', '', 'Alquilar moto', 'Día ' + n + ' de 5 · empezó el domingo 6', [], { pre: 'CONTINÚA' });
+    const sat = applied ? [
+      R('08:15', '09:00', 'n', '7', 'Desayuno en «La Sanducheria»', 'La Sanducheria', [['Comida', 't']]),
+      R('10:00', '12:45', 'n', '8', 'Playa Spratt Bight', 'Antes terminaba a las 13:00', [['Playa', 't']], { agent: 'Editado' }),
+      R('12:00', '', 'b', '', 'Aqualina Inn', 'Check-out · llegaron el viernes 4', [], { pre: 'SALIDA' }),
+      R('13:00', '14:15', 'n', '9', 'Almuerzo en Restaurante Doña Juana y Flia', 'Opción C elegida · A Pollo kikiriki y B Sol y Sombra siguen guardadas', [['Comida', 't']], { agent: 'Elegido' }),
+      R('14:30', '15:00', 'c', '', 'Taxi al Grand Sirenis', '18 min en carro', [['Traslado', 't']], { agent: 'Nuevo' }),
+      R('15:00', '', 'b', '', 'Grand Sirenis San Andrés', 'Todo incluido · 1 noche · salen el domingo 6 a las 12:00', [], { pre: 'LLEGADA' })] : [
+      R('08:15', '09:00', 'n', '7', 'Desayuno en «La Sanducheria»', 'La Sanducheria', [['Comida', 't']], { leg: '9 min a pie · 700 m' }),
+      R('10:00', '13:00', 'n', '8', 'Playa Spratt Bight', 'Playa Spratt Bight', [['Playa', 't']]),
+      R('12:00', '', 'b', '', 'Aqualina Inn', 'Check-out · llegaron el viernes 4', [], { pre: 'SALIDA' }),
+      R('13:15', '14:15', 'q', '?', 'Almuerzo en', 'Por decidir', [['A Pollo kikiriki', 'o'], ['B Restaurante Sol y Sombra', 'o'], ['C Restaurante Doña Juana y Flia', 'o']]),
+      R('15:00', '', 'b', '', 'Grand Sirenis San Andrés', 'Todo incluido · 1 noche · salen el domingo 6 a las 12:00', [], { pre: 'LLEGADA' })];
+    const ROWS = [
+      [R('15:30', '16:15', 'n', '1', 'Salida hacia el aeropuerto Palonegro', 'Arcos del Prado', [['Traslado', 't'], ['Gastado $ 55.000', 'g']]),
+       R('16:52', '17:55', 'p', '', 'BGA → BOG · JetSMART JA5621', 'En el aire 1 h 03 min', [['Factura.pdf', 'd'], ['Gastado $ 2.562.160', 'g']], { leg: 'Escala en Bogotá de 14 h 05 min: pasan la noche y salen a las 08:00 del viernes' }),
+       R('19:00', '', 'b', '', 'Modelia Living & Parking', '1 noche · salen el viernes 4 a las 05:30', [['Voucher.pdf', 'd'], ['Gastado $ 117.034', 'g']], { pre: 'LLEGADA' }),
+       R('20:00', '22:00', 'n', '2', 'Cena en Centro Comercial Salitre Plaza', 'Centro Comercial Salitre Plaza', [['Otro', 't'], ['Presupuesto $ 120.000', 't']])],
+      [R('05:30', '', 'b', '', 'Modelia Living & Parking', 'Check-out · llegaron el jueves 3', [], { pre: 'SALIDA' }),
+       R('08:00', '10:24', 'p', '', 'BOG → ADZ · JetSMART JA5360', 'En el aire 2 h 24 min', [['Pase · Joseph.pdf', 'd'], ['Pase · Daniela.pdf', 'd']], { leg: '12 min en carro · 4,1 km' }),
+       R('11:00', '13:30', 'n', '3', 'Juan Valdez cafetería', 'Juan Valdez cafetería', [['Comida', 't'], ['Presupuesto $ 20.000', 't']], { leg: '8 min a pie · 600 m' }),
+       R('14:00', '14:45', 'n', '4', 'Almuerzo en Restaurante Sol y Sombra', 'Restaurante Sol y Sombra', [['Comida', 't'], ['Presupuesto $ 50.000', 't']], { photos: 5 }),
+       R('15:00', '', 'b', '', 'Aqualina Inn', '1 noche · salen el sábado 5 a las 12:00', [['Voucher.pdf', 'd']], { pre: 'LLEGADA', photos: 2, f: [['Reserva o código', '[CÓDIGO]'], ['Teléfono', '[TELÉFONO]']] }),
+       R('17:30', '19:00', 'n', '5', 'Toma Cocoloco en Sticky Bar', 'Sticky Bar', [['Comida', 't'], ['Presupuesto $ 150.000', 't']]),
+       R('20:00', '21:00', 'n', '6', 'Cenar pasta fresca', 'Hotel Tower', [['Comida', 't'], ['Presupuesto $ 80.000', 't']])],
+      sat,
+      [R('12:00', '', 'b', '', 'Grand Sirenis San Andrés', 'Check-out · llegaron el sábado 5', [], { pre: 'SALIDA' }),
+       R('14:00', '', 'm', '', 'Alquilar moto', '5 días · hasta el jueves 10 a las 10:00', [['Presupuesto $ 600.000', 't']]),
+       R('15:00', '', 'b', '', 'Cabañas Caribbean Raizal', '4 noches · salen el jueves 10 a las 09:30', [], { pre: 'LLEGADA' }),
+       R('19:00', '21:00', 'n', '9', 'Cena en La Regatta', 'La Regatta', [['Comida', 't'], ['Presupuesto $ 400.000', 't']]),
+       R('—', '', 'n', '10', 'Waffles en Artigiani', 'Artigiani Gelato & Bubble Waffles', [['Comida', 't'], ['Presupuesto $ 50.000', 't']])],
+      [moto(2), R('—', 'a 16:00', 'n', '11', 'Tour a Johnny Cay y el Acuario', 'Johnny Cay', [['Tour', 't']])],
+      [moto(3), R('10:00', '12:00', 'm', '', 'Parasail', 'Sin lugar asignado', [['Otro', 't']])],
+      [moto(4)],
+      [R('09:30', '', 'b', '', 'Cabañas Caribbean Raizal', 'Check-out · llegaron el domingo 6', [], { pre: 'SALIDA' }),
+       R('10:00', '', 'm', '', 'Alquilar moto', 'Termina · empezó el domingo 6', [], { pre: 'TERMINA' }),
+       R('12:06', '14:15', 'p', '', 'ADZ → BOG · JetSMART JA5361', 'En el aire 2 h 09 min', [['Pase de abordar.pdf', 'd']], { leg: 'Escala en Bogotá de 1 h' }),
+       R('15:15', '16:12', 'p', '', 'BOG → BGA · JetSMART JA5620', 'En el aire 57 min', [['Pase de abordar.pdf', 'd']])]];
+    const base = 'width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;';
+    const fichaOpen = ov === 'ficha';
+    const fd = this.state.fd ?? 1, fx = this.state.fi ?? 4;
+    const clip = (r) => { const n = r.chips.filter((ch) => ch.k === 'd').length + (r.photos || 0); return n ? n + (n === 1 ? ' adjunto' : ' adjuntos') : ''; };
+    const rows = ROWS[s].map((r, idx) => { const on = fichaOpen && fd === s && fx === idx; return Object.assign({}, r, {
+      chips: r.chips.filter((ch) => ch.k !== 'd'), clip: clip(r), open: go({ ov: 'ficha', fd: s, fi: idx }), view: 'Ver ' + r.title,
+      boxS: 'display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:4px 10px 18px;margin:-2px 0 0 -10px;border:0;border-radius:12px;text-align:left;font:inherit;color:inherit;cursor:pointer;' + (on ? 'background:#12262e;box-shadow:inset 0 0 0 1px ' + c : 'background:none'),
+      plane: r.k === 'p', bed: r.k === 'b', car: r.k === 'c', edit: 'Editar ' + r.title,
+      badge: base + (r.k === 'q' || r.k === 'm' ? 'background:#0b1a20;color:' + c + ';border:2px dashed ' + c : 'background:' + c + ';color:#10161a') + (r.agent && agentOpen ? ';box-shadow:0 0 0 5px rgba(255,111,150,.3)' : '') }); });
+    let fi = false;
+    const FR = fichaOpen && ROWS[fd] && ROWS[fd][fx];
+    if (FR) {
+      const when = D[fd][2] + ' ' + D[fd][1], parts = FR.title.split(' · ');
+      const KIND = { p: 'Vuelo', b: 'Hotel', c: 'Traslado' };
+      let fields = FR.k === 'p' ? [['Ruta', parts[0]], ['Aerolínea y vuelo', parts[1] || ''], ['Fecha', when], ['Sale', FR.t], ['Llega', FR.e], ['Duración', FR.sub]]
+        : FR.k === 'b' ? [['Hotel', FR.title], ['Día', when], [FR.pre === 'SALIDA' ? 'Check-out' : 'Check-in', FR.t], ['Estadía', FR.sub]]
+        : [['Qué van a hacer', FR.title], ['Sitio', FR.sub], ['Día', when], ['Hora', FR.t + (FR.e ? ' a ' + FR.e : '')]];
+      FR.chips.filter((ch) => ch.k !== 'd').forEach((ch) => { const m = ch.l.match(/^(Presupuesto|Gastado) (.*)$/); fields.push(m ? [m[1], m[2]] : [ch.k === 'o' ? 'Opción' : 'Categoría', ch.l]); });
+      fields = fields.concat(FR.f || []).filter((x) => x[1]);
+      const PH = ['#2c5662', '#3c6a5a', '#4a5a3a', '#1d4e5f', '#5a4a3a'];
+      const th = 'display:grid;place-items:center;height:104px;border-radius:10px;overflow:hidden;';
+      const att = FR.chips.filter((ch) => ch.k === 'd').map((ch) => ({ name: ch.l, pdf: true, photo: false, aria: 'Abrir ' + ch.l, thumb: th + 'background:#e7f2f1' }))
+        .concat(Array.from({ length: FR.photos || 0 }, (_, k) => ({ name: 'Foto ' + (k + 1), pdf: false, photo: true, aria: 'Ver foto ' + (k + 1), thumb: th + 'background:' + PH[k % PH.length] })));
+      fi = { c: C[fd], kind: KIND[FR.k] || 'Actividad', when, title: FR.title, aria: 'Detalle de ' + FR.title, fields: fields.map((x) => ({ l: x[0], v: x[1] })), att,
+        attTitle: att.length ? 'Adjuntos · ' + att.length : 'Adjuntos', noAtt: !att.length };
+    }
+    const days = D.map((d, i) => ({ dow: d[0], n: d[1], count: d[4], on: i === s, aria: 'Ir al ' + d[2] + ' ' + d[1], pick: go({ sel: i }),
+      style: 'position:relative;overflow:hidden;display:grid;justify-items:center;gap:2px;padding:10px 0 7px;border-radius:12px;min-height:70px;font:inherit;cursor:pointer;' + (i === s ? 'background:' + C[i] + ';color:#10161a;border:1px solid ' + C[i] : 'background:#12262e;color:#e7f2f1;border:1px solid #23404a'),
+      band: 'position:absolute;inset:0 0 auto 0;height:4px;background:' + C[i] }));
+    const RT = [
+      ['Vuelos del día', 'BGA → BOG · el mapa muestra el destino', 'M700 0L640 60'],
+      ['Ruta del viernes 4', '5 paradas · 9,8 km en carro y a pie', 'M385 180L420 150L360 215L440 205L405 250L350 275'],
+      ['Ruta del sábado 5', applied ? '4 paradas · 1,8 km a pie y 9,4 km en taxi' : '3 paradas · almuerzo por decidir', applied ? 'M410 160L450 190L425 245' : 'M410 160L450 190'],
+      ['Ruta del domingo 6', '3 paradas · 14 km en moto', 'M400 170L455 215L385 540'],
+      ['Ruta del lunes 7', 'Tour en lancha a Johnny Cay', 'M440 190L505 108'],
+      ['Martes 8', 'Parasail todavía no tiene lugar', ''],
+      ['Miércoles 9', 'Día libre', ''],
+      ['Vuelos del día', 'ADZ → BOG → BGA', '']];
+    const PN = [
+      [[385, 180, '', 'p']],
+      [[420, 150, '3'], [360, 215, '4'], [440, 205, '', 'b'], [405, 250, '5'], [350, 275, '6']],
+      applied ? [[410, 160, '7'], [450, 190, '8'], [425, 245, '9', 'new'], [420, 470, '', 'b']] : [[410, 160, '7'], [450, 190, '8'], [370, 262, 'A', 'g'], [352, 222, 'B', 'g'], [425, 245, 'C', 'g'], [420, 470, '', 'b']],
+      [[400, 170, '10'], [455, 215, '9'], [385, 540, '', 'b']],
+      [[505, 108, '11']], [], [], [[385, 180, '', 'p']]];
+    const searchOpen = ov === 'busqueda';
+    const RES = [
+      ['Restaurante Doña Juana y Flia', 'Comida · guardado', [[2, 'Opción C · sáb 5 almuerzo']], 'En tus sitios guardados', [425, 245], 'Elegir para «Almuerzo en» del sábado'],
+      ['Restaurante Sol y Sombra', 'Comida · guardado', [[1, 'Vie 4 · almuerzo'], [2, 'Opción B · sáb 5']], '', [360, 215], 'Elegir para «Almuerzo en» del sábado'],
+      ['Donde Francesca', 'Comida · guardado · sin asignar', [], '', [470, 262], ''],
+      ['Restaurante Kingston Jerk Spot', 'Isla de San Andrés', [], 'Google Maps', [330, 330], ''],
+      ['Mama Lee Bar Gastronómico', 'Isla de San Andrés', [], '', [455, 140], '']];
+    const pk = this.state.pick;
+    const pinS = (x, y, k) => 'position:absolute;left:' + (x - 16) + 'px;top:' + (y - 16) + 'px;width:32px;height:32px;display:grid;place-items:center;font-weight:800;font-size:13px;border:2px solid #fff;border-radius:' + (k === 'b' || k === 'p' ? '10px' : '50%') + ';' +
+      (k === 'g' ? 'background:#0b1a20;color:' + c + ';border:2px dashed ' + c : k === 'r' ? 'background:#e7f2f1;color:#0b1a20' : k === 'rp' ? 'background:#ff6f96;color:#2a0713;transform:scale(1.2)' : 'background:' + c + ';color:#10161a') + (k === 'new' && agentOpen ? ';box-shadow:0 0 0 9px rgba(255,111,150,.3)' : '');
+    const pins = searchOpen ? RES.map((r, i) => ({ l: String(i + 1), s: pinS(r[4][0], r[4][1], i === pk ? 'rp' : 'r') }))
+      : PN[s].map((p) => ({ l: p[3] === 'p' ? '' : p[2], plane: p[3] === 'p', bed: p[3] === 'b', s: pinS(p[0], p[1], p[3] || 'n') }));
+    const dot = (i) => 'width:8px;height:8px;border-radius:50%;flex:none;background:' + C[i];
+    const results = RES.map((r, i) => ({ name: r[0], sub: r[1], head: r[3], n: String(i + 1), on: i === pk, pick: go({ pick: i }),
+      uses: r[2].map((u) => ({ dot: dot(u[0]), l: u[1] })),
+      icon: 'width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:800;' + (i === pk ? 'background:#ff6f96;color:#2a0713' : 'background:#e7f2f1;color:#0b1a20'),
+      s: 'display:flex;align-items:flex-start;gap:12px;padding:10px;border-radius:12px;border:0;text-align:left;color:#e7f2f1;font:inherit;cursor:pointer;' + (i === pk ? 'background:#183241' : 'background:none') }));
+    const P = RES[pk], saved = pk < 3;
+    const pv = { name: P[0], sub: P[1], choose: P[5], save: saved ? '✓ En tus sitios guardados' : 'Guardar sitio',
+      saveStyle: 'height:40px;padding:0 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;' + (saved ? 'border:0;background:#163a2a;color:#8fe3a8' : 'border:1px solid #23404a;background:none;color:#e7f2f1') };
+    const dayPills = D.map((d, i) => ({ l: d[0].charAt(0) + d[0].slice(1).toLowerCase() + ' ' + d[1], aria: 'Nueva actividad el ' + d[2] + ' ' + d[1], s: 'height:38px;border-radius:10px;border:0;background:' + C[i] + ';color:#10161a;font:inherit;font-weight:700;font-size:13px;cursor:pointer' }));
+    const optTargets = [[2, 'Almuerzo en · sáb 5 13:15', '3 opciones'], [3, 'Cena en La Regatta · dom 6 19:00', ''], [1, 'Cenar pasta fresca · vie 4 20:00', '']].map((o) => ({ dot: dot(o[0]), l: o[1], m: o[2] }));
+    const tabs = ['Viajeros', 'Dinero', 'Fechas especiales'].map((l, i) => ({ l, on: i === this.state.tab, pick: go({ tab: i }),
+      s: 'height:38px;border-radius:9px;border:0;font:inherit;font-weight:600;cursor:pointer;' + (i === this.state.tab ? 'background:#e7f2f1;color:#0b1a20' : 'background:none;color:#e7f2f1') }));
+    return {
+      days, rows, c, fi, applied, agentOpen, searchOpen, tabs, results, pv, dayPills, optTargets, pins,
+      cats: ['Playas', 'Restaurantes', 'Para ver', 'Tours y cayos', 'Buceo', 'Noche'],
+      undone: this.state.undone && agentOpen,
+      banner: applied && s === 2, cursor: agentOpen && applied && s === 2,
+      userOpen: ov === 'perfil', tripOpen: ov === 'viaje',
+      tab0: this.state.tab === 0, tab1: this.state.tab === 1, tab2: this.state.tab === 2,
+      q: searchOpen ? 'restaurante' : '', searchBorder: searchOpen ? '#ff6f96' : '#23404a',
+      route: RT[s][2], route2: applied && s === 2 ? 'M425 245C445 320 430 400 420 470' : '', dash: s === 0 || s === 7 ? 'M700 20L385 180' : '',
+      agentLabel: agentOpen ? 'Cerrar Travel Agent' : 'Abrir Travel Agent',
+      agentFab: 'width:56px;height:56px;border-radius:50%;border:0;background:#ff6f96;color:#2a0713;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)' + (agentOpen ? ',0 0 0 4px #0a2430,0 0 0 7px #ff6f96' : ''),
+      day: { n: D[s][1], long: D[s][2], tag: D[s][3], budget: D[s][5], mode: D[s][6], short: D[s][0].charAt(0) + D[s][0].slice(1).toLowerCase() + ' ' + D[s][1], routeTitle: RT[s][0], route: RT[s][1] },
+      openTrip: go({ ov: 'viaje' }), openSearch: go({ ov: 'busqueda' }), openUser: go({ ov: ov === 'perfil' ? 'ninguno' : 'perfil' }),
+      close: go({ ov: 'ninguno' }), undo: go({ undone: true }),
+      toggleAgent: () => this.setState(agentOpen ? { ov: 'ninguno', seen: true } : { ov: 'agente', sel: 2, seen: true })
+    };
+  }
+}
+</script>
+</body>
+</html>
