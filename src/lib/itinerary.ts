@@ -2,7 +2,7 @@ import { addDays, airport, airStopId, buildDays, isDay, type Airport } from "../
 import type { AirportCode, Item, Place, TransportRule, TravelMode, Trip } from "../../shared/types";
 import { isTime, mins, money } from "../../shared/util";
 
-/** Orden del timeline: día, hora (sin hora al final del día), luego creación. */
+/** Timeline order: day, time (items without a time go at the end of the day), then creation. */
 export function sorted(items: Item[]): Item[] {
   return items
     .filter((it) => it && isDay(it.day))
@@ -19,10 +19,10 @@ export function placeMap(places: Place[]): Map<string, Place> {
   return new Map(places.map((p) => [p.id, p]));
 }
 
-/** El vuelo llega al día siguiente (p. ej. sale 23:10 y llega 00:40). */
+/** The flight arrives the next day (e.g. departs 23:10 and arrives 00:40). */
 export const arrivesNextDay = (f: Item) => isTime(f.time) && isTime(f.end) && f.end < f.time;
 
-/** Minutos absolutos de una fecha y hora (para comparar y restar). */
+/** Absolute minutes of a date and time (to compare and subtract). */
 const stamp = (d: string, t: string) => mins("2000-01-01", "00:00", d, t);
 const depOf = (f: Item) => (isTime(f.time) ? stamp(f.day, f.time) : null);
 const arrOf = (f: Item) => (isTime(f.end) ? stamp(f.day, f.end) + (arrivesNextDay(f) ? 1440 : 0) : null);
@@ -36,7 +36,7 @@ export function flightInfo(it: Item): { a: Airport; b: Airport; dur: number | nu
   return { a, b, dur: dep != null && arr != null ? arr - dep : null };
 }
 
-/** Escala después de un vuelo: el siguiente vuelo que sale del aeropuerto de llegada, sin otro vuelo en medio. */
+/** Layover after a flight: the next flight leaving from the arrival airport, with no other flight in between. */
 export function layoverAfter(f: Item, list: Item[]): { m: number; next: Item; overnight: boolean } | null {
   const arr = f.kind === "flight" ? arrOf(f) : null;
   if (arr == null) return null;
@@ -55,8 +55,8 @@ export function layoverAfter(f: Item, list: Item[]): { m: number; next: Item; ov
 }
 
 /**
- * Dónde están un día a una hora según los vuelos: el destino del último vuelo que ya salió,
- * o el origen del primero si todavía no han volado. Sin hora, cuenta el final del día (donde duermen).
+ * Where the travelers are on a day at a time according to the flights: the destination of the last flight that already left,
+ * or the origin of the first one if they haven't flown yet. Without a time, the end of the day counts (where they sleep).
  */
 export function whereAt(items: Item[], day: string, time: string): AirportCode | null {
   const t = stamp(day, isTime(time) ? time : "23:59");
@@ -66,7 +66,7 @@ export function whereAt(items: Item[], day: string, time: string): AirportCode |
   return (flights.findLast((f) => dep(f) <= t)?.to ?? flights[0].from) as AirportCode;
 }
 
-/** Número de cada actividad con lugar (1, 2, 3… en orden del viaje), igual en la lista y en el mapa. Los hoteles van con su ícono. */
+/** Number of each activity with a place (1, 2, 3… in trip order), the same in the list and on the map. Hotels use their icon. */
 export function numbering(list: Item[], places: Map<string, Place>): Record<string, number> {
   const out: Record<string, number> = {};
   let n = 0;
@@ -74,7 +74,7 @@ export function numbering(list: Item[], places: Map<string, Place>): Record<stri
   return out;
 }
 
-/** Datos del encabezado como [antes, en negrita, después]. */
+/** Header facts as [before, bold, after]. */
 export type Fact = [string, string, string];
 export function facts(trip: Trip, today = new Date()): Fact[] {
   const list = sorted(trip.items);
@@ -103,17 +103,17 @@ export function facts(trip: Trip, today = new Date()): Fact[] {
   return out;
 }
 
-/** Totales de presupuesto y gastos (cada ítem cuenta una vez, aunque se vea en varios días). */
+/** Budget and spend totals (each item counts once, even if it shows on several days). */
 export interface Budget {
-  /** Suma de los presupuestos. */
+  /** Sum of the budgets. */
   budget: number;
-  /** Suma de los gastos confirmados. */
+  /** Sum of the confirmed spends. */
   spent: number;
-  /** Presupuesto de lo que todavía no se ha confirmado como gasto. */
+  /** Budget of what has not been confirmed as spend yet. */
   pending: number;
-  /** Cómo va a terminar: lo gastado más lo pendiente. */
+  /** How it will end up: spent plus pending. */
   projected: number;
-  /** Cuántos ítems tienen presupuesto sin confirmar. */
+  /** How many items have an unconfirmed budget. */
   pendingCount: number;
 }
 
@@ -154,17 +154,17 @@ export function dayTotal(items: Item[], day: string, today = new Date()): DayTot
   return b.projected ? { past: true, amount: b.projected, pending: b.pendingCount > 0 } : null;
 }
 
-/** Cómo usa una actividad un sitio: como lugar elegido o como una de sus opciones. */
+/** How an activity uses a place: as the chosen place or as one of its options. */
 export interface Use {
   it: Item;
   chosen: boolean;
-  /** Letra de la opción (A, B, C…) o null si no está entre las opciones. */
+  /** Option letter (A, B, C…) or null if it is not among the options. */
   letter: string | null;
 }
 
 export const optionLetter = (i: number) => String.fromCharCode(65 + (i % 26));
 
-/** Actividades que usan cada sitio (elegido u opcionado), en orden del viaje. */
+/** Activities that use each place (chosen or as an option), in trip order. */
 export function usage(trip: Trip): Map<string, Use[]> {
   const m = new Map<string, Use[]>();
   const add = (pid: string, u: Use) => m.set(pid, [...(m.get(pid) || []), u]);
@@ -176,7 +176,7 @@ export function usage(trip: Trip): Map<string, Use[]> {
   return m;
 }
 
-/** Opciones de una actividad, con su letra y si es la elegida. */
+/** An activity's options, with their letter and whether each is the chosen one. */
 export function optionsOf(it: Item, places: Map<string, Place>): { p: Place; letter: string; chosen: boolean }[] {
   return (it.options || []).flatMap((pid, i) => {
     const p = places.get(pid);
@@ -185,21 +185,21 @@ export function optionsOf(it: Item, places: Map<string, Place>): { p: Place; let
 }
 
 /**
- * ¿Se muestra en el mapa al filtrar por ese día? Vuelos: el día en que salen o llegan.
- * Hoteles: de la llegada a la salida (también las noches de en medio). Actividades: del día en que empiezan al último.
+ * Is it shown on the map when filtering by that day? Flights: the day they depart or arrive.
+ * Hotels: from check-in to check-out (including the nights in between). Activities: from their first day to their last.
  */
 export function onDay(it: Item, day: string): boolean {
   if (it.kind === "flight") return it.day === day || (arrivesNextDay(it) && addDays(it.day, 1) === day);
   return it.day <= day && day <= (it.endDay || it.day);
 }
 
-/** Modo de transporte a una hora: la franja que la contiene, si no el del día entero (o null si no eligieron). */
+/** Travel mode at a given time: the range that contains it, otherwise the whole-day one (or null if none was chosen). */
 export function modeAt(rules: TransportRule[], time: string): TravelMode | null {
   const range = isTime(time) ? rules.find((r) => r.start && r.end && r.start <= time && time < r.end) : undefined;
   return (range ?? rules.find((r) => !r.start && !r.end))?.mode ?? null;
 }
 
-/** Un punto de la ruta del día: un sitio guardado o un aeropuerto (id `air:BOG`). */
+/** A point on the day's route: a saved place or an airport (id `air:BOG`). */
 export interface Stop {
   id: string;
   lat: number;
@@ -209,19 +209,19 @@ export interface Stop {
 export interface Leg {
   from: Stop;
   to: Stop;
-  /** null: el día no tiene transporte para ese tramo, se dibuja la línea recta punteada. */
+  /** null: the day has no transport for that leg, so the dotted straight line is drawn. */
   mode: TravelMode | null;
 }
 
 /**
- * Tramos del día en el orden del timeline, entre paradas consecutivas (las mismas de la línea del mapa).
- * Paradas: lo que empieza ese día, la salida (check-out) de los hoteles y los aeropuertos de los vuelos
- * (el de salida a la hora del vuelo y el de llegada a la hora en que aterrizan). Entre los dos aeropuertos
- * de un vuelo no hay tramo: ese trayecto es el vuelo.
- * El modo sale de la hora en que se sale de la parada: la hora final de la actividad, o la de inicio si no tiene
- * (o si dura varios días, porque entonces la hora final es de otro día); el check-out; o la hora de llegada del vuelo.
- * La actividad que se está editando (`skipId`) se quita, y el tramo que une a sus vecinos queda sin modo:
- * es provisional y no vale la pena pedírselo a Google.
+ * The day's legs in timeline order, between consecutive stops (the same ones as the line on the map).
+ * Stops: whatever starts that day, hotel check-outs and flight airports
+ * (the departure one at the flight time and the arrival one at landing time). There is no leg between
+ * a flight's two airports: that stretch is the flight itself.
+ * The mode comes from the time the travelers leave the stop: the activity's end time, or its start time if it has none
+ * (or if it spans several days, because then the end time belongs to another day); the check-out; or the flight's arrival time.
+ * The activity being edited (`skipId`) is removed, and the leg joining its neighbors gets no mode:
+ * it is provisional and not worth requesting from Google.
  */
 export function dayLegs(list: Item[], places: Map<string, Place>, day: string, transport: TransportRule[], skipId?: string): Leg[] {
   const rules = transport.filter((r) => r.day === day);

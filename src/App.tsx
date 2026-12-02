@@ -85,10 +85,10 @@ function Shell() {
             <button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => useUI.getState().setTab("plan")}>
               Itinerario
             </button>
-            <button type="button" role="tab" aria-selected={tab === "sitios"} onClick={() => useUI.getState().setTab("sitios")}>
+            <button type="button" role="tab" aria-selected={tab === "places"} onClick={() => useUI.getState().setTab("places")}>
               Sitios guardados <span className="count">{trip.places.length}</span>
             </button>
-            <button type="button" role="tab" aria-selected={tab === "presupuesto"} onClick={() => useUI.getState().setTab("presupuesto")}>
+            <button type="button" role="tab" aria-selected={tab === "budget"} onClick={() => useUI.getState().setTab("budget")}>
               Presupuesto
               {pendingCount ? (
                 <span className="count" title="Por confirmar como gasto">
@@ -103,7 +103,7 @@ function Shell() {
                 <Timeline scrollRef={scrollRef} />
                 <NotesBox />
               </>
-            ) : tab === "sitios" ? (
+            ) : tab === "places" ? (
               <SavedPlaces />
             ) : (
               <BudgetPanel />
@@ -123,13 +123,13 @@ function Shell() {
   );
 }
 
-/** Primero lo que está bajo el puntero; si no hay nada (táctil), por solapamiento. */
+/** First whatever is under the pointer; if there is nothing (touch), by overlap. */
 const collision: CollisionDetection = (args) => {
   const hits = pointerWithin(args);
   return hits.length ? hits : rectIntersection(args);
 };
 
-/** Arrastrar un sitio guardado a un día (barra de días o sección del día) crea la actividad. */
+/** Dragging a saved place onto a day (day bar or day section) creates the activity. */
 function DragLayer({ children }: { children: ReactNode }) {
   const { places } = useTripData();
   const act = useTripActions();
@@ -171,7 +171,7 @@ function DragLayer({ children }: { children: ReactNode }) {
   );
 }
 
-/** Refresca lat/lng de los sitios de Google con más de 30 días (caché permitida por los términos). */
+/** Refreshes lat/lng of Google places older than 30 days (caching allowed by the terms). */
 function useRefreshStalePlaces() {
   const { trip } = useTripData();
   const fetchPlace = useFetchPlace();

@@ -12,7 +12,7 @@ const prod = process.env.NODE_ENV === "production";
 const routesKey = process.env.GOOGLE_ROUTES_API_KEY || "";
 
 if (prod && tripCode && sessionSecret === "dev-secret") {
-  console.error("Define SESSION_SECRET en producción.");
+  console.error("Set SESSION_SECRET in production.");
   process.exit(1);
 }
 
@@ -26,5 +26,5 @@ if (prod) {
 }
 
 serve({ fetch: root.fetch, port }, (info) => {
-  console.log(`API lista en http://localhost:${info.port}${tripCode ? "" : " (sin código de acceso)"}`);
+  console.log(`API ready at http://localhost:${info.port}${tripCode ? "" : " (no access code)"}`);
 });

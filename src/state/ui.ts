@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Cat, Item } from "../../shared/types";
 
-/** Un lugar que se está mirando en el mapa (resultado de búsqueda, POI de Google o sitio guardado). */
+/** A place being looked at on the map (search result, Google POI or saved place). */
 export interface Candidate {
   googlePlaceId: string | null;
   name: string;
@@ -12,19 +12,19 @@ export interface Candidate {
   cat: Cat;
   approx: boolean;
   mapsUrl?: string;
-  /** id en `places` si ya está guardado. */
+  /** id in `places` if it is already saved. */
   savedId?: string;
 }
 
 export type Camera =
   | { kind: "bounds"; bounds: google.maps.LatLngBoundsLiteral; maxZoom?: number; n: number }
   | { kind: "point"; lat: number; lng: number; zoom: number; n: number }
-  | { kind: "view"; view: "isla" | "ruta"; n: number };
+  | { kind: "view"; view: "island" | "route"; n: number };
 
 interface Editor {
   item: Item;
   isNew: boolean;
-  /** Coordenadas movidas a mano para el sitio de la actividad (se guardan al guardar). */
+  /** Coordinates moved by hand for the activity's place (persisted on save). */
   moved: { lat: number; lng: number } | null;
 }
 
@@ -34,9 +34,9 @@ interface Pick {
 }
 
 interface UI {
-  tab: "plan" | "sitios" | "presupuesto";
+  tab: "plan" | "places" | "budget";
   sel: string | null;
-  /** quién pidió la selección: "map" desplaza la lista, "list" mueve el mapa. */
+  /** who requested the selection: "map" scrolls the list, "list" moves the map. */
   selFrom: "map" | "list" | null;
   selN: number;
   hot: string | null;
@@ -44,8 +44,8 @@ interface UI {
   candidate: Candidate | null;
   pick: Pick | null;
   camera: Camera | null;
-  view: "isla" | "ruta";
-  /** Día que se ve en el mapa (null = todos). */
+  view: "island" | "route";
+  /** Day shown on the map (null = all). */
   mapDay: string | null;
   scrollDay: { day: string; n: number } | null;
   error: string | null;
@@ -53,7 +53,7 @@ interface UI {
   setTab(t: UI["tab"]): void;
   select(id: string | null, from?: "map" | "list"): void;
   setHot(id: string | null): void;
-  /** `keepTab`: no cambiar a la pestaña Itinerario (al cerrar el editor se vuelve a la pestaña donde estaban). */
+  /** `keepTab`: don't switch to the Itinerary tab (closing the editor returns to the tab the user was on). */
   openEditor(item: Item, isNew: boolean, keepTab?: boolean): void;
   patchEditor(p: Partial<Item>): void;
   moveDraft(ll: { lat: number; lng: number } | null): void;
@@ -62,7 +62,7 @@ interface UI {
   startPick(p: Pick): void;
   stopPick(): void;
   focus(c: Omit<Extract<Camera, { kind: "bounds" }>, "n"> | Omit<Extract<Camera, { kind: "point" }>, "n">): void;
-  setView(v: "isla" | "ruta"): void;
+  setView(v: "island" | "route"): void;
   setMapDay(day: string | null): void;
   goDay(day: string): void;
   setError(e: string | null): void;
@@ -79,7 +79,7 @@ export const useUI = create<UI>((set) => ({
   candidate: null,
   pick: null,
   camera: null,
-  view: "isla",
+  view: "island",
   mapDay: null,
   scrollDay: null,
   error: null,

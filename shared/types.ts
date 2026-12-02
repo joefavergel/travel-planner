@@ -3,12 +3,12 @@ export type Cat = (typeof CAT_KEYS)[number];
 
 export type AirportCode = "BGA" | "BOG" | "ADZ";
 
-/** Los tres tipos de cosas que se agregan al itinerario. */
+/** The three kinds of things added to the itinerary. */
 export const ITEM_KINDS = ["flight", "hotel", "act"] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
-/** Sitio guardado. Para lugares de Google, `name` es una etiqueta propia (editable) y
- *  lat/lng son caché temporal (se refresca a los 30 días con `fetchedAt`). */
+/** Saved place. For Google places, `name` is our own (editable) label and
+ *  lat/lng are a temporary cache (refreshed after 30 days using `fetchedAt`). */
 export interface Place {
   id: string;
   googlePlaceId: string | null;
@@ -26,37 +26,37 @@ export interface Place {
 export interface Item {
   id: string;
   kind: ItemKind;
-  /** Vuelo: fecha de salida. Hotel: fecha de llegada (check-in). Actividad: el día. */
+  /** Flight: departure date. Hotel: arrival date (check-in). Activity: the day. */
   day: string;
   time: string;
   end: string;
   title: string;
   cat: Cat;
-  /** Lugar elegido (numerado en la lista y en el mapa). */
+  /** Chosen place (numbered in the list and on the map). */
   placeId: string | null;
-  /** Sitios opcionados para decidir después, en orden (A, B, C…). Puede incluir el elegido. */
+  /** Candidate places to decide on later, in order (A, B, C…). May include the chosen one. */
   options: string[];
   notes: string;
   phone: string;
   ref: string;
-  /** Presupuesto (COP, los dos). */
+  /** Budget (COP, for both travelers). */
   cost: number | null;
-  /** Gasto real confirmado (COP). null = todavía no se ha gastado. */
+  /** Confirmed actual spend (COP). null = not spent yet. */
   spent: number | null;
   link: string;
   airline: string;
   from: string;
   to: string;
   ts: number;
-  /** Hotel: fecha de salida (check-out). Actividad: último día si dura varios días (vacío = un solo día). Vacío para vuelos. */
+  /** Hotel: departure date (check-out). Activity: last day if it spans several days (empty = a single day). Empty for flights. */
   endDay: string;
 }
 
-/** Medios de transporte (los de la Routes API de Google). */
+/** Travel modes (those of Google's Routes API). */
 export const TRAVEL_MODES = ["WALK", "DRIVE", "TWO_WHEELER", "BICYCLE", "TRANSIT"] as const;
 export type TravelMode = (typeof TRAVEL_MODES)[number];
 
-/** Transporte de un día. Sin `start`/`end` es el del día entero; con ellos, una franja que manda sobre el del día. */
+/** A day's transport. Without `start`/`end` it applies to the whole day; with them, it is a time range that overrides the whole-day one. */
 export interface TransportRule {
   day: string;
   start: string;
@@ -64,9 +64,9 @@ export interface TransportRule {
   mode: TravelMode;
 }
 
-/** Ruta de un tramo entre dos sitios, tal como la devuelve (y guarda) el servidor. */
+/** Route of a leg between two places, as returned (and cached) by the server. */
 export interface RouteLeg {
-  /** Polilínea codificada de Google. */
+  /** Google encoded polyline. */
   polyline: string;
   distanceM: number;
   durationS: number;
@@ -79,7 +79,7 @@ export interface Trip {
   transport: TransportRule[];
 }
 
-/** Formato del respaldo del HTML original (san-andres-itinerario.html). */
+/** Backup format of the original HTML (san-andres-itinerario.html). */
 export interface LegacyBackup {
   items: Record<string, Record<string, unknown>>;
   notes?: string;

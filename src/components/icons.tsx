@@ -23,10 +23,10 @@ const P = {
 
 export type IconName = keyof typeof P;
 
-/** Ícono de cada tipo de cosa del itinerario. */
+/** Icon for each kind of itinerary item. */
 export const KIND_ICON: Record<ItemKind, IconName> = { flight: "plane", hotel: "bed", act: "pin" };
 
-/** Ícono de cada medio de transporte. */
+/** Icon for each travel mode. */
 export const MODE_ICON: Record<TravelMode, IconName> = { WALK: "walk", DRIVE: "car", TWO_WHEELER: "moto", BICYCLE: "bike", TRANSIT: "bus" };
 
 export function Icon({ name, className = "i" }: { name: IconName; className?: string }) {

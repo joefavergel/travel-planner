@@ -1,4 +1,4 @@
-/* Portado de san-andres-itinerario.html. El color del día une número de la lista, pin del mapa y trazo de la ruta. */
+/* Ported from san-andres-itinerario.html. The day color ties together the list number, the map pin and the route line. */
 :root{
   --paper:#f1f5f4; --surface:#ffffff; --ink:#0f2a33; --muted:#5a6f76; --line:#d5e0df;
   --accent:#e23d6d; --accent-ink:#ffffff;
@@ -39,7 +39,7 @@ svg.i.s{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round}
 
 .app{height:100%;display:grid;grid-template-columns:minmax(360px,460px) 1fr}
 
-/* ---------- plan (izquierda) ---------- */
+/* ---------- plan (left) ---------- */
 .plan{position:relative;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
 .head{padding:18px 20px 12px;display:grid;gap:10px}
 .eyebrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
@@ -112,7 +112,7 @@ textarea{resize:vertical;min-height:84px}
 .foot{margin:10px 20px 0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:12px;color:var(--muted)}
 .linkbtn{border:0;background:none;padding:0;color:var(--ink);text-decoration:underline;font-size:12px}
 
-/* ---------- botones ---------- */
+/* ---------- buttons ---------- */
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;font-weight:600}
 .btn:hover{border-color:var(--ink)}
 .btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -146,7 +146,7 @@ input[type=date]{cursor:pointer;min-width:0}
 .actions .sp{flex:1}
 .route{font:800 20px/1 var(--display)}
 
-/* ---------- mapa (derecha) ---------- */
+/* ---------- map (right) ---------- */
 .mapwrap{position:relative;min-height:0;min-width:0}
 #map{position:absolute;inset:0;background:
   radial-gradient(55% 45% at 64% 28%, var(--sea-1), transparent 72%),
@@ -199,7 +199,7 @@ input[type=date]{cursor:pointer;min-width:0}
 .pin svg{width:15px;height:15px;fill:currentColor}
 .apt{display:inline-grid;place-items:center;background:var(--ink);color:var(--paper);font:800 12px/1 var(--display);letter-spacing:.06em;padding:4px 7px;border-radius:6px;border:2px solid var(--paper);box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap}
 .apt.hot{background:var(--accent);color:var(--accent-ink)}
-/* ---------- respaldo ---------- */
+/* ---------- backup ---------- */
 .modal{position:fixed;inset:0;z-index:2000;background:rgba(7,25,32,.5);display:grid;place-items:center;padding:16px}
 .modal>div{background:var(--surface);border-radius:14px;padding:18px;width:min(560px,100%);display:grid;gap:10px;box-shadow:var(--shadow)}
 .modal h2{margin:0;font:800 20px/1.1 var(--display)}
@@ -218,20 +218,20 @@ input[type=date]{cursor:pointer;min-width:0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;scroll-behavior:auto !important}}
 
-/* ================= nuevo en la app web ================= */
+/* ================= new in the web app ================= */
 .pin{cursor:pointer}
 .pin.saved{--c:var(--muted);background:var(--surface);color:var(--muted);border:2.5px solid var(--muted);width:22px;height:22px}
 .pin.saved svg{width:12px;height:12px}
 .pin.saved.hot,.pin.saved.sel{--c:var(--accent);border-color:var(--accent);color:var(--accent)}
 .apt{cursor:default}
 
-/* pestañas Itinerario / Sitios guardados */
+/* Itinerary / Saved places tabs */
 .tabs{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line)}
 .tabs button{border:0;background:none;padding:9px 10px 8px;font-weight:600;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;display:inline-flex;gap:6px;align-items:center}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 .tabs .count{font-size:11.5px;font-weight:700;background:var(--line);color:var(--ink);border-radius:999px;padding:0 7px;font-variant-numeric:tabular-nums}
 
-/* destino de arrastre */
+/* drop target */
 .daynav button.drop,.day.drop>header{outline:2px dashed var(--day);outline-offset:2px}
 .daynav button.drop{background:color-mix(in srgb,var(--day) 14%,var(--surface))}
 .dragging .daynav button{transition:transform .12s}
@@ -239,7 +239,7 @@ input[type=date]{cursor:pointer;min-width:0}
 .dragcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px 12px;font-weight:600;display:inline-flex;gap:6px;align-items:center;cursor:grabbing}
 .dragcard svg{width:15px;height:15px;fill:var(--accent)}
 
-/* sitios guardados */
+/* saved places */
 .saved{padding:12px 20px 0;display:grid;gap:10px}
 .saved .search{max-width:none}
 .filters{display:flex;flex-wrap:wrap;gap:6px}
@@ -261,13 +261,13 @@ input[type=date]{cursor:pointer;min-width:0}
 .pcard .assign select{width:auto;padding:4px 8px;font-size:13px;border-radius:8px}
 .nosaved{margin:4px 0;padding:14px 16px;border:1px dashed var(--line);border-radius:12px;font-size:13.5px;color:var(--muted)}
 
-/* buscador de Google */
+/* Google search */
 .gattr{display:flex;justify-content:flex-end;padding:6px 8px 2px;font-size:11px;color:var(--muted);gap:4px;align-items:center}
 .gattr b{font-weight:700;color:var(--ink);letter-spacing:.01em}
 .res.saved-hit .ic{background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--accent)}
 .res .ic svg{width:15px;height:15px;fill:currentColor}
 
-/* tarjeta del lugar en el mapa (InfoWindow) */
+/* place card on the map (InfoWindow) */
 .candcard{display:grid;gap:6px;min-width:190px;max-width:260px;overflow:hidden;font:400 13.5px/1.4 var(--body);color:#0f2a33}
 .candcard b{font-size:15px}
 .candcard .sub{color:#5a6f76;font-size:12px}
@@ -277,12 +277,12 @@ input[type=date]{cursor:pointer;min-width:0}
 .candcard a{color:#1d4e89;font-size:12.5px}
 .candcard select{padding:5px 8px;font-size:13px;width:auto;max-width:100%;background:#fff;color:#0f2a33;border-color:#d5e0df}
 
-/* editor: sitio elegido */
+/* editor: chosen place */
 .placecur .gm{font-size:12px;color:var(--ink)}
 .orsaved{display:flex;gap:8px;align-items:center}
 .orsaved select{flex:1}
 
-/* entrada con código */
+/* code login */
 .login{min-height:100%;display:grid;place-items:center;padding:16px;background:
   radial-gradient(55% 45% at 64% 28%, var(--sea-1), transparent 72%),
   radial-gradient(60% 55% at 28% 74%, var(--sea-2), transparent 70%),
@@ -292,7 +292,7 @@ input[type=date]{cursor:pointer;min-width:0}
 .login .err{color:var(--accent);font-size:13px;margin:0}
 .loading{display:grid;place-items:center;height:100%;color:var(--muted)}
 
-/* presupuesto y gastos */
+/* budget and spend */
 .chip.money{border:0;font-size:12px;color:var(--ink);display:inline-flex;align-items:center;gap:3px;cursor:pointer}
 .chip.money svg{width:12px;height:12px;fill:currentColor}
 .chip.money:hover{box-shadow:inset 0 0 0 1px var(--day)}
@@ -348,7 +348,7 @@ input[type=date]{cursor:pointer;min-width:0}
   .bkinds{font-size:12px}
 }
 
-/* opciones de una actividad */
+/* activity options */
 .opts{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12.5px}
 .optl{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .opt{display:inline-flex;align-items:center;gap:5px;border:1px dashed color-mix(in srgb,var(--day) 60%,transparent);background:transparent;border-radius:999px;padding:1px 9px 1px 2px;font-size:12.5px;max-width:100%;overflow-wrap:anywhere;text-align:left}
@@ -367,9 +367,9 @@ input[type=date]{cursor:pointer;min-width:0}
 .candcard .btn{white-space:normal;text-align:left}
 .candcard .row2>*{min-width:0}
 
-/* agregar: vuelo, hotel o actividad */
+/* add: flight, hotel or activity */
 .addwrap{position:relative}
-/* el encabezado del día es sticky (contexto de apilamiento propio): con el menú abierto debe quedar sobre el del día siguiente */
+/* the day header is sticky (its own stacking context): with the menu open it must sit above the next day's header */
 .day>header:has(.addmenu),.day>header:has(.tmenu){z-index:30}
 .addmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:240px;display:grid;gap:2px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 .addmenu button{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;border-radius:10px;padding:8px 10px;color:var(--ink)}
@@ -378,11 +378,11 @@ input[type=date]{cursor:pointer;min-width:0}
 .addmenu span{display:grid;gap:1px}
 .addmenu b{font-size:14px}
 .addmenu small{font-size:12px;color:var(--muted)}
-/* etiqueta de un tramo de la ruta en el mapa */
+/* label of a route leg on the map */
 .rtip{--c:#888;display:flex;align-items:center;gap:5px;margin-bottom:10px;padding:4px 9px 4px 6px;border-radius:999px;background:var(--surface);color:var(--ink);border:1.5px solid var(--c);box-shadow:var(--shadow);font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none}
 .rtip svg{fill:var(--c)}
 
-/* transporte del día */
+/* day transport */
 .add.on{border-style:solid;background:color-mix(in srgb,var(--day) 10%,transparent)}
 .tmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(400px,calc(100vw - 32px));display:grid;gap:8px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 .tmenu label{display:grid;gap:4px}

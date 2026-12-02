@@ -7,7 +7,7 @@ import * as schema from "./schema.js";
 
 export type DB = BetterSQLite3Database<typeof schema>;
 
-/** Abre (o crea) la base y aplica las migraciones de ./drizzle. Usa ":memory:" en pruebas. */
+/** Opens (or creates) the database and applies the ./drizzle migrations. Use ":memory:" in tests. */
 export function openDb(path: string, migrationsFolder = resolve(process.cwd(), "drizzle")): DB {
   if (path !== ":memory:") mkdirSync(dirname(resolve(path)), { recursive: true });
   const sqlite = new Database(path);

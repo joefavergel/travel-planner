@@ -29,7 +29,7 @@ const MAP_ID = import.meta.env.VITE_GOOGLE_MAP_ID || "DEMO_MAP_ID";
 const ROUTE_BOUNDS = boundsOf(Object.values(AIR))!;
 const PAD = { top: 80, left: 40, right: 40, bottom: 40 };
 
-/** Mapa de Google con el itinerario: reemplaza el MapView de Leaflet del HTML original. */
+/** Google map with the itinerary: replaces the Leaflet MapView from the original HTML. */
 export function TripMap() {
   return (
     <section className="mapwrap" aria-label="Mapa">
@@ -72,7 +72,7 @@ function GoogleLayer() {
       return;
     }
     if (e.detail.placeId) {
-      // POI del mapa de Google: abrir nuestra tarjeta en lugar de la de Google.
+      // Google map POI: open our own card instead of Google's.
       e.stop();
       void fetchPlace(e.detail.placeId).then((c) => {
         if (!c) return;
@@ -114,14 +114,14 @@ function GoogleLayer() {
   );
 }
 
-/** Día elegido en el filtro del mapa, o null si se ven todos (también si ese día ya no está en el viaje). */
+/** Day chosen in the map filter, or null if all are shown (also if that day is no longer in the trip). */
 function useMapDay(): string | null {
   const { days } = useTripData();
   const d = useUI((s) => s.mapDay);
   return d && days.some((x) => x.d === d) ? d : null;
 }
 
-/* ---------- cámara: aplica los pedidos de foco del resto de la app ---------- */
+/* ---------- camera: applies focus requests from the rest of the app ---------- */
 function CameraController() {
   const map = useMap();
   const camera = useUI((s) => s.camera);
@@ -132,7 +132,7 @@ function CameraController() {
       if ((map.getZoom() ?? 0) < camera.zoom) map.setZoom(camera.zoom);
       return;
     }
-    const bounds = camera.kind === "view" ? (camera.view === "ruta" ? ROUTE_BOUNDS : ISLAND_BOUNDS) : camera.bounds;
+    const bounds = camera.kind === "view" ? (camera.view === "route" ? ROUTE_BOUNDS : ISLAND_BOUNDS) : camera.bounds;
     map.fitBounds(bounds, PAD);
     const max = camera.kind === "bounds" ? camera.maxZoom : undefined;
     if (max) {
@@ -145,7 +145,7 @@ function CameraController() {
   return null;
 }
 
-/* ---------- vuelos: arcos punteados y aeropuertos ---------- */
+/* ---------- flights: dotted arcs and airports ---------- */
 const dotted = (scale = 1.6, repeat = "10px"): google.maps.IconSequence[] => [
   { icon: { path: google.maps.SymbolPath.CIRCLE, scale, fillOpacity: 1, strokeOpacity: 0 }, offset: "0", repeat },
 ];
@@ -188,7 +188,7 @@ function FlightLayer() {
   );
 }
 
-/* ---------- ruta de cada día: la de Google si eligieron transporte, si no la línea recta punteada ---------- */
+/* ---------- each day's route: Google's if a transport was chosen, otherwise the dotted straight line ---------- */
 function DayRoutes() {
   const { list, places, days, trip } = useTripData();
   const editingId = useUI((s) => s.editor?.item.id);
@@ -205,7 +205,7 @@ function DayRoutes() {
 function DayRoute({ color, legs }: { color: string; legs: Leg[] }) {
   const geometry = useMapsLibrary("geometry");
   const { data } = useRoutes(legs);
-  // Etiqueta del tramo bajo el cursor (o el último tocado en el teléfono): medio de transporte y tiempo.
+  // Label of the leg under the cursor (or the last one tapped on a phone): travel mode and time.
   const [tip, setTip] = useState<{ i: number; pos: google.maps.LatLngLiteral } | null>(null);
   const straight = dashed().map((s) => ({ ...s, icon: { ...(s.icon as google.maps.Symbol), strokeColor: color } }));
   const walk = dotted(2.2, "9px").map((s) => ({ ...s, icon: { ...(s.icon as google.maps.Symbol), fillColor: color, strokeColor: color } }));
@@ -226,7 +226,7 @@ function DayRoute({ color, legs }: { color: string; legs: Leg[] }) {
             ) : (
               <Polyline path={path} strokeColor={color} strokeOpacity={0.85} strokeWeight={5} clickable={false} />
             )}
-            {/* Franja invisible más ancha que la línea, para que sea fácil pasar el cursor o tocar el tramo. */}
+            {/* Invisible band wider than the line, so the leg is easy to hover or tap. */}
             <Polyline path={path} strokeOpacity={0} strokeWeight={18} zIndex={1} onMouseOver={show} onClick={show} onMouseOut={() => setTip(null)} />
           </Fragment>
         );
@@ -242,7 +242,7 @@ function DayRoute({ color, legs }: { color: string; legs: Leg[] }) {
   );
 }
 
-/* ---------- actividades: pines numerados con el color del día ---------- */
+/* ---------- activities: numbered pins in the day's color ---------- */
 function ActivityPins() {
   const { list, places, nums, day } = useTripData();
   const sel = useUI((s) => s.sel);
@@ -279,7 +279,7 @@ function ActivityPins() {
   );
 }
 
-/* ---------- opciones de actividades y sitios guardados sin asignar ---------- */
+/* ---------- activity options and unassigned saved places ---------- */
 function SavedPins() {
   const { trip, list, places, uses, day } = useTripData();
   const hot = useUI((s) => s.hot);
@@ -288,7 +288,7 @@ function SavedPins() {
   const editor = useUI((s) => s.editor);
   const mapDay = useMapDay();
 
-  // Opciones visibles: las de actividades sin decidir, la seleccionada/resaltada y la que se edita.
+  // Visible options: those of undecided activities, the selected/highlighted one and the one being edited.
   const optionPins: { key: string; itemId: string; day: string; letter: string; p: (typeof trip.places)[number] }[] = [];
   for (const it0 of list) {
     const it = editor?.item.id === it0.id ? editor.item : it0;
@@ -359,7 +359,7 @@ function SavedPins() {
   );
 }
 
-/* ---------- pin del lugar que se está editando (arrastrable si no viene de Google) ---------- */
+/* ---------- pin of the place being edited (draggable if it doesn't come from Google) ---------- */
 function DraftMarker() {
   const editor = useUI((s) => s.editor);
   const data = useTripData();
@@ -384,13 +384,13 @@ function DraftMarker() {
   );
 }
 
-/* ---------- tarjeta del lugar elegido ---------- */
+/* ---------- card of the chosen place ---------- */
 function CandidateInfo() {
   const c = useUI((s) => s.candidate);
   const fetchPlace = useFetchPlace();
   const [details, setDetails] = useState<Candidate | null>(null);
 
-  // Para sitios guardados de Google, la dirección se pide al abrir (no se guarda).
+  // For saved Google places, the address is fetched on open (it is not stored).
   useEffect(() => {
     setDetails(null);
     if (c?.googlePlaceId && !c.address) {
@@ -510,7 +510,7 @@ function CandidateCard({ c, address, mapsUrl }: { c: Candidate; address?: string
   );
 }
 
-/* ---------- controles sobre el mapa ---------- */
+/* ---------- map controls ---------- */
 function MapSearch() {
   const act = useTripActions();
   return (
@@ -529,7 +529,7 @@ function MapSearch() {
   );
 }
 
-/** Filtro del mapa: todos los días o solo uno (y encuadra ese día). */
+/** Map filter: all days or just one (and frames that day). */
 function DayFilter() {
   const data = useTripData();
   const mapDay = useMapDay();
@@ -559,10 +559,10 @@ function ViewToggle() {
   const view = useUI((s) => s.view);
   return (
     <div className="seg" role="group" aria-label="Vista del mapa">
-      <button type="button" aria-pressed={view === "isla"} onClick={() => useUI.getState().setView("isla")}>
+      <button type="button" aria-pressed={view === "island"} onClick={() => useUI.getState().setView("island")}>
         La isla
       </button>
-      <button type="button" aria-pressed={view === "ruta"} onClick={() => useUI.getState().setView("ruta")}>
+      <button type="button" aria-pressed={view === "route"} onClick={() => useUI.getState().setView("route")}>
         Los vuelos
       </button>
     </div>

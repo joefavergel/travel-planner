@@ -26,16 +26,16 @@ export const items = sqliteTable("items", {
   notes: text("notes").notNull().default(""),
   phone: text("phone").notNull().default(""),
   ref: text("ref").notNull().default(""),
-  /** Presupuesto (COP). */
+  /** Budget (COP). */
   cost: integer("cost"),
-  /** Gasto real confirmado (COP). null = todavía no se ha gastado. */
+  /** Confirmed actual spend (COP). null = not spent yet. */
   spent: integer("spent"),
   link: text("link").notNull().default(""),
   airline: text("airline").notNull().default(""),
   from: text("from").notNull().default(""),
   to: text("to").notNull().default(""),
   ts: integer("ts").notNull().default(0),
-  /** Hoteles: día de salida (check-out). Vacío para vuelos y actividades. */
+  /** Hotels: departure day (check-out). Empty for flights and activities. */
   endDay: text("end_day").notNull().default(""),
 });
 
@@ -44,7 +44,7 @@ export const meta = sqliteTable("meta", {
   value: text("value").notNull().default(""),
 });
 
-/** Transporte de cada día: una fila sin start/end para el día entero y, opcionalmente, franjas de horas. */
+/** Transport for each day: one row without start/end for the whole day and, optionally, time ranges. */
 export const dayTransport = sqliteTable(
   "day_transport",
   {
@@ -57,7 +57,7 @@ export const dayTransport = sqliteTable(
   (t) => [primaryKey({ columns: [t.day, t.pos] })],
 );
 
-/** Caché de la Routes API: un tramo por (modo, origen, destino). `polyline` null = Google no encontró ruta. */
+/** Routes API cache: one leg per (mode, origin, destination). `polyline` null = Google found no route. */
 export const routeLegs = sqliteTable("route_legs", {
   key: text("key").primaryKey(),
   polyline: text("polyline"),
@@ -66,7 +66,7 @@ export const routeLegs = sqliteTable("route_legs", {
   fetchedAt: integer("fetched_at").notNull(),
 });
 
-/** Sitios opcionados para una actividad (p. ej. varios restaurantes para un almuerzo). */
+/** Candidate places for an activity (e.g. several restaurants for a lunch). */
 export const itemOptions = sqliteTable(
   "item_options",
   {

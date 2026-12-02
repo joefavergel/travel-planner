@@ -25,7 +25,7 @@ export function getTrip(db: DB): Trip {
   return { places: p, items: i, notes: n?.value ?? "", transport: t };
 }
 
-/** Reemplaza el transporte de un día (lista vacía = sin transporte). */
+/** Replaces a day's transport (empty list = no transport). */
 export function setDayTransport(db: DB, day: string, rules: Omit<TransportRule, "day">[]) {
   db.transaction((tx) => {
     tx.delete(dayTransport).where(eq(dayTransport.day, day)).run();
@@ -33,7 +33,7 @@ export function setDayTransport(db: DB, day: string, rules: Omit<TransportRule, 
   });
 }
 
-/** Tramo guardado: undefined si no está en caché, `leg` null si Google no encontró ruta. */
+/** Cached leg: undefined if not cached, `leg` null if Google found no route. */
 export function getRouteLeg(db: DB, key: string): { leg: RouteLeg | null; fetchedAt: number } | undefined {
   const r = db.select().from(routeLegs).where(eq(routeLegs.key, key)).get();
   if (!r) return undefined;
@@ -71,7 +71,7 @@ export function setMeta(db: DB, key: string, value: string) {
   db.insert(meta).values({ key, value }).onConflictDoUpdate({ target: meta.key, set: { value } }).run();
 }
 
-/** Reemplaza todo el viaje (importación de respaldo). */
+/** Replaces the whole trip (backup import). */
 export function replaceAll(db: DB, trip: Trip) {
   db.transaction((tx) => {
     tx.delete(itemOptions).run();
@@ -89,7 +89,7 @@ export function replaceAll(db: DB, trip: Trip) {
   });
 }
 
-/** Carga los cuatro vuelos la primera vez (si luego los borran, no vuelven). */
+/** Seeds the four flights the first time (if they are deleted later, they don't come back). */
 export function seedIfNeeded(db: DB) {
   const seeded = db.select().from(meta).where(eq(meta.key, "seeded")).get();
   if (seeded) return false;

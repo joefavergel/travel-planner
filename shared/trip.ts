@@ -5,23 +5,23 @@ export interface DayInfo {
   dow: string;
   long: string;
   n: number;
-  /** Nombre del mes en minúscula ("diciembre"). */
+  /** Lowercase month name ("diciembre"). */
   month: string;
   tag: string;
   c: string;
 }
 
-/** Fechas por defecto (las de los vuelos iniciales); los días reales salen de los vuelos y actividades. */
+/** Default dates (those of the initial flights); the actual days come from the flights and activities. */
 export const TRIP_START = "2026-12-04";
 export const TRIP_END = "2026-12-09";
-/** Máximo de días que puede abarcar el viaje (evita que un año mal escrito cree cientos de días). */
+/** Maximum number of days the trip can span (prevents a mistyped year from creating hundreds of days). */
 export const MAX_TRIP_DAYS = 60;
 
 const DOW = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const DOW_LONG = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const COLORS = ["#6d4fd8", "#e4572e", "#d6336c", "#b7791f", "#2b8a3e", "#1d4e89", "#0b7285", "#c2255c", "#5f3dc4", "#e67700"];
-/** Fechas especiales que se anteponen a la etiqueta del día cuando caen dentro del viaje. */
+/** Special dates prepended to the day label when they fall within the trip. */
 const SPECIAL: Record<string, string> = {
   "2026-12-07": "Día de las Velitas",
   "2026-12-08": "Festivo",
@@ -33,7 +33,7 @@ const utc = (d: string) => {
 };
 const iso = (t: Date) => t.toISOString().slice(0, 10);
 
-/** Fecha real AAAA-MM-DD (rechaza 2026-02-31) dentro de un rango razonable de años. */
+/** A real YYYY-MM-DD date (rejects 2026-02-31) within a reasonable range of years. */
 export function isDay(s: unknown): s is string {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const y = Number(s.slice(0, 4));
@@ -46,23 +46,23 @@ export const addDays = (d: string, n: number) => {
   return iso(t);
 };
 
-/** Días entre dos fechas (b − a). */
+/** Days between two dates (b − a). */
 export const dayDiff = (a: string, b: string) => Math.round((utc(b).getTime() - utc(a).getTime()) / 864e5);
 
-/** Todas las fechas que ocupa cada cosa del itinerario (los hoteles también su día de salida). */
+/** All the dates each itinerary item occupies (hotels also their check-out day). */
 export const itemDays = (items: Pick<Item, "day" | "endDay">[]) => items.flatMap((it) => (it.endDay ? [it.day, it.endDay] : [it.day]));
 
 export const KIND_LABEL: Record<ItemKind, string> = { flight: "Vuelo", hotel: "Hotel", act: "Actividad" };
 
 export const MODE_LABEL: Record<TravelMode, string> = { WALK: "A pie", DRIVE: "Carro o taxi", TWO_WHEELER: "Moto", BICYCLE: "Bicicleta", TRANSIT: "Bus" };
 
-/** Cuántos días abarca un conjunto de fechas (del primero al último, inclusive). */
+/** How many days a set of dates spans (from first to last, inclusive). */
 export function spanOf(days: string[]): number {
   const v = days.filter(isDay).sort();
   return v.length ? dayDiff(v[0], v[v.length - 1]) + 1 : 0;
 }
 
-/** Información básica de cualquier fecha (sin etiqueta y con color neutro). */
+/** Basic info for any date (no label and a neutral color). */
 export function dayInfo(d: string, c = "#868e96", tag = ""): DayInfo {
   const t = utc(d);
   return { d, dow: DOW[t.getUTCDay()], long: DOW_LONG[t.getUTCDay()], n: t.getUTCDate(), month: MONTHS[t.getUTCMonth()], tag, c };
@@ -71,8 +71,8 @@ export function dayInfo(d: string, c = "#868e96", tag = ""): DayInfo {
 const partOfDay = (time: string) => (!time ? "" : time >= "18:00" ? " en la noche" : time >= "12:00" ? " en la tarde" : " en la mañana");
 
 /**
- * Días del viaje: del primer al último día que tenga un vuelo o una actividad (sin huecos),
- * con color por posición y etiqueta calculada a partir de los vuelos.
+ * Trip days: from the first to the last day with a flight or an activity (no gaps),
+ * colored by position and labeled based on the flights.
  */
 export function buildDays(items: Item[]): DayInfo[] {
   const used = itemDays(items).filter(isDay).sort();
@@ -106,7 +106,7 @@ export function buildDays(items: Item[]): DayInfo[] {
   });
 }
 
-/** "4 al 9 de diciembre de 2026", "28 de noviembre al 3 de diciembre de 2026"… */
+/** Date range label (UI text), e.g. "4 al 9 de diciembre de 2026", "28 de noviembre al 3 de diciembre de 2026"… */
 export function rangeLabel(days: DayInfo[]): string {
   if (!days.length) return "";
   const a = days[0],
@@ -131,7 +131,7 @@ export const AIR: Record<AirportCode, Airport> = {
   ADZ: { city: "San Andrés", full: "Aeropuerto Gustavo Rojas Pinilla", lat: 12.5836, lng: -81.7112 },
 };
 export const airport = (code: string): Airport | undefined => (AIR as Record<string, Airport>)[code];
-/** Id de un aeropuerto como parada de la ruta del día (los sitios guardados usan su propio id). */
+/** Id of an airport as a stop on the day's route (saved places use their own id). */
 export const airStopId = (code: string) => "air:" + code;
 
 export const CATS: Record<Cat, string> = {
@@ -146,11 +146,11 @@ export const CATS: Record<Cat, string> = {
   otro: "Otro",
 };
 
-/** [sur, oeste] – [norte, este] de la isla. */
+/** [south, west] – [north, east] of the island. */
 export const ISLAND_BOUNDS = { south: 12.478, west: -81.745, north: 12.609, east: -81.68 };
-/** Caja de búsqueda: la isla, sus cayos y el mar alrededor. */
+/** Search box: the island, its cays and the surrounding sea. */
 export const SEARCH_BOX = { south: 12.4, north: 12.66, west: -81.8, east: -81.62 };
-/** Zona de búsqueda de lugares en cada destino (la ciudad y sus alrededores). */
+/** Place search area for each destination (the city and its surroundings). */
 export const AREA: Record<AirportCode, typeof SEARCH_BOX> = {
   ADZ: SEARCH_BOX,
   BOG: { south: 4.45, north: 4.84, west: -74.25, east: -73.98 },
@@ -183,17 +183,17 @@ export function blankItem(over: Partial<Item> = {}): Item {
   };
 }
 
-/** Borrador nuevo de cada tipo. El hotel llega a las 15:00 y sale al día siguiente a las 12:00. */
+/** New draft of each kind. Hotels check in at 15:00 and check out the next day at 12:00. */
 export function newItem(kind: ItemKind, day: string, id: string, ts: number): Item {
   if (kind === "flight") return blankItem({ id, kind, day, ts });
   if (kind === "hotel") return blankItem({ id, kind, day, ts, cat: "hotel", time: "15:00", end: "12:00", endDay: addDays(day, 1) });
   return blankItem({ id, day, ts });
 }
 
-/** ¿Una actividad de varios días sigue (o termina) ese día, sin ser el primero? */
+/** Does a multi-day activity continue (or end) on that day, other than its first day? */
 export const continuesOn = (it: Pick<Item, "kind" | "day" | "endDay">, day: string) => it.kind === "act" && isDay(it.endDay) && it.day < day && day <= it.endDay;
 
-/** Noches de una estadía en hotel (0 si faltan fechas). */
+/** Nights of a hotel stay (0 if dates are missing). */
 export const nightsOf = (h: Pick<Item, "day" | "endDay">) => (isDay(h.day) && isDay(h.endDay) ? Math.max(0, dayDiff(h.day, h.endDay)) : 0);
 
 export const DEFAULT_FLIGHTS: Item[] = [

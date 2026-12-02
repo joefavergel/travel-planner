@@ -10,7 +10,7 @@ export function useTrip() {
   return useQuery({ queryKey: TRIP_KEY, queryFn: api.trip, staleTime: 30_000 });
 }
 
-/** Mutación con actualización optimista sobre la caché del viaje. */
+/** Mutation with an optimistic update of the trip cache. */
 function useTripMutation<V>(fn: (v: V) => Promise<unknown>, apply: (t: Trip, v: V) => Trip) {
   const qc = useQueryClient();
   return useMutation({
@@ -48,12 +48,12 @@ export function useMutations() {
 }
 
 /**
- * Rutas de los tramos con modo (en el mismo orden; null = sin ruta o sin modo).
- * El servidor las guarda en la base, así que cada tramo se pide a Google una sola vez.
+ * Routes of the legs that have a mode (in the same order; null = no route or no mode).
+ * The server caches them in the database, so each leg is requested from Google only once.
  */
 export function useRoutes(legs: Leg[]) {
   const asked = legs.flatMap((l) => (l.mode ? [{ from: l.from.id, to: l.to.id, mode: l.mode }] : []));
-  // Las coordenadas van en la clave: si un sitio se mueve, el tramo se vuelve a pedir.
+  // Coordinates are part of the key: if a place moves, the leg is requested again.
   const key = legs.map((l) => `${l.mode}|${l.from.lat},${l.from.lng}|${l.to.lat},${l.to.lng}`);
   return useQuery({
     queryKey: ["routes", ...key],
@@ -70,7 +70,7 @@ export function useRoutes(legs: Leg[]) {
 
 export type LiveState = "connecting" | "live" | "offline";
 
-/** Escucha /api/events y refresca el viaje cuando otra persona cambia algo. */
+/** Listens to /api/events and refreshes the trip when someone else changes something. */
 export function useLiveSync(enabled: boolean): LiveState {
   const qc = useQueryClient();
   const [state, setState] = useState<LiveState>("connecting");
@@ -86,7 +86,7 @@ export function useLiveSync(enabled: boolean): LiveState {
         const ev = JSON.parse((e as MessageEvent).data);
         if (ev.origin === CLIENT_ID) return;
       } catch {
-        /* refrescar igual */
+        /* refresh anyway */
       }
       qc.invalidateQueries({ queryKey: TRIP_KEY });
     });

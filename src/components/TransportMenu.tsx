@@ -13,12 +13,12 @@ interface Range {
   mode: TravelMode;
 }
 
-/** Etiqueta corta para el botón del encabezado (en el teléfono el encabezado es angosto). */
+/** Short label for the header button (the header is narrow on phones). */
 const SHORT: Record<TravelMode, string> = { WALK: "A pie", DRIVE: "Carro", TWO_WHEELER: "Moto", BICYCLE: "Bici", TRANSIT: "Bus" };
 
 const valid = (r: Range) => isTime(r.start) && isTime(r.end) && r.start < r.end;
 
-/** Botón del encabezado del día para elegir el transporte: el de todo el día y, si quieren, por franjas de horas. */
+/** Day header button to choose the transport: for the whole day and, optionally, by time ranges. */
 export function TransportMenu({ day }: { day: string }) {
   const { trip } = useTripData();
   const { setTransport } = useMutations();
@@ -26,7 +26,7 @@ export function TransportMenu({ day }: { day: string }) {
   const whole = saved.find((r) => !r.start)?.mode ?? null;
   const savedRanges = saved.filter((r) => r.start);
   const [open, setOpen] = useState(false);
-  // Borrador de las franjas: una franja a medio escribir (p. ej. 15:00 a 12:00) no se guarda hasta que sea válida.
+  // Draft of the ranges: a half-typed range (e.g. 15:00 to 12:00) is not saved until it is valid.
   const [ranges, setRanges] = useState<Range[]>([]);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -59,7 +59,7 @@ export function TransportMenu({ day }: { day: string }) {
   const label = whole ? SHORT[whole] + (savedRanges.length ? " +" + savedRanges.length : "") : savedRanges.length ? "Por horas" : "Transporte";
 
   return (
-    // Sin `position`: el menú se ancla al encabezado del día (sticky) y no se sale del panel por la izquierda.
+    // No `position`: the menu anchors to the (sticky) day header and doesn't overflow the panel on the left.
     <div className="twrap" ref={ref}>
       <button
         type="button"

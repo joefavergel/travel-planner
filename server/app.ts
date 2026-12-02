@@ -14,10 +14,10 @@ import { legKey, ROUTE_TTL_MS, type ComputeRoute } from "./routes.js";
 
 export interface AppOptions {
   db: DB;
-  /** Código compartido del viaje. Vacío = sin autenticación (desarrollo). */
+  /** Shared trip code. Empty = no authentication (development). */
   tripCode?: string;
   sessionSecret?: string;
-  /** Cliente de la Routes API. Sin él, /api/routes responde 503 y el mapa dibuja líneas rectas. */
+  /** Routes API client. Without it, /api/routes responds 503 and the map draws straight lines. */
   computeRoute?: ComputeRoute;
 }
 
@@ -65,7 +65,7 @@ const RuleIn = z
   .object({ start: time.default(""), end: time.default(""), mode: z.enum(TRAVEL_MODES) })
   .refine((r) => (!r.start && !r.end) || (!!r.start && !!r.end && r.start < r.end), "La franja tiene que empezar antes de terminar");
 
-/** Un extremo del tramo: un sitio guardado o un aeropuerto (`air:BOG`). */
+/** One end of a leg: a saved place or an airport (`air:BOG`). */
 const stop = z.union([id, z.enum(Object.keys(AIR).map(airStopId) as [string, ...string[]])]);
 const LegIn = z.object({ from: stop, to: stop, mode: z.enum(TRAVEL_MODES) });
 
@@ -78,7 +78,7 @@ export function createApp({ db, tripCode = "", sessionSecret = "dev-secret", com
 
   const app = new Hono().basePath("/api");
 
-  // ---------- sesión ----------
+  // ---------- session ----------
   const codeOk = (code: string) => {
     const a = Buffer.from(code),
       b = Buffer.from(tripCode);
@@ -111,10 +111,10 @@ export function createApp({ db, tripCode = "", sessionSecret = "dev-secret", com
     await next();
   });
 
-  // ---------- lectura ----------
+  // ---------- read ----------
   app.get("/trip", (c) => c.json(repo.getTrip(db)));
 
-  // ---------- sitios ----------
+  // ---------- places ----------
   app.put("/places/:id", async (c) => {
     const pid = id.safeParse(c.req.param("id"));
     const body = PlaceIn.safeParse(await c.req.json().catch(() => null));
@@ -130,7 +130,7 @@ export function createApp({ db, tripCode = "", sessionSecret = "dev-secret", com
     return c.json({ ok: true });
   });
 
-  // ---------- actividades y vuelos ----------
+  // ---------- activities and flights ----------
   app.put("/items/:id", async (c) => {
     const iid = id.safeParse(c.req.param("id"));
     const body = ItemIn.safeParse(await c.req.json().catch(() => null));
@@ -154,7 +154,7 @@ export function createApp({ db, tripCode = "", sessionSecret = "dev-secret", com
     return c.json({ ok: true });
   });
 
-  // ---------- apuntes ----------
+  // ---------- notes ----------
   app.put("/notes", async (c) => {
     const body = z.object({ text: z.string().max(20000) }).safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: "Texto inválido" }, 400);
@@ -163,7 +163,7 @@ export function createApp({ db, tripCode = "", sessionSecret = "dev-secret", com
     return c.json({ ok: true });
   });
 
-  // ---------- transporte del día ----------
+  // ---------- day transport ----------
   app.put("/transport/:day", async (c) => {
     const day = c.req.param("day");
     const body = z.object({ rules: z.array(RuleIn).max(12) }).safeParse(await c.req.json().catch(() => null));
@@ -174,12 +174,12 @@ export function createApp({ db, tripCode = "", sessionSecret = "dev-secret", com
     return c.json({ ok: true });
   });
 
-  // ---------- rutas (Routes API con caché en la base) ----------
+  // ---------- routes (Routes API cached in the database) ----------
   app.post("/routes", async (c) => {
     if (!computeRoute) return c.json({ error: "Falta GOOGLE_ROUTES_API_KEY en el servidor" }, 503);
     const body = z.object({ legs: z.array(LegIn).max(50) }).safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: "Tramos inválidos", issues: body.error.issues }, 400);
-    // Las coordenadas salen de la base y de los aeropuertos conocidos, no del cliente: la clave solo calcula rutas entre esos puntos.
+    // Coordinates come from the database and the known airports, not from the client: the key only computes routes between those points.
     const known = new Map<string, { lat: number; lng: number }>([
       ...repo.getTrip(db).places.map((p) => [p.id, p] as const),
       ...Object.entries(AIR).map(([code, a]) => [airStopId(code), a] as const),
@@ -211,7 +211,7 @@ export function createApp({ db, tripCode = "", sessionSecret = "dev-secret", com
     }
   });
 
-  // ---------- respaldo ----------
+  // ---------- backup ----------
   app.get("/backup", (c) => c.json({ version: 2, exportedAt: new Date().toISOString(), ...repo.getTrip(db) }));
   app.post("/backup/import", async (c) => {
     try {
@@ -224,7 +224,7 @@ export function createApp({ db, tripCode = "", sessionSecret = "dev-secret", com
     }
   });
 
-  // ---------- tiempo real (SSE) ----------
+  // ---------- real time (SSE) ----------
   app.get("/events", (c) =>
     streamSSE(c, async (stream) => {
       let open = true;

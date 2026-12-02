@@ -2,7 +2,7 @@ import type { Cat } from "../../shared/types";
 
 type LL = { lat: number; lng: number };
 
-/** Arco cuadrático entre dos puntos (como en el mapa original). */
+/** Quadratic arc between two points (as in the original map). */
 export function arc(a: LL, b: LL, k = 0.16, steps = 40): LL[] {
   const mx = (a.lng + b.lng) / 2,
     my = (a.lat + b.lat) / 2,
@@ -34,7 +34,7 @@ export function boundsOf(pts: LL[]): google.maps.LatLngBoundsLiteral | null {
   return { south, north, west, east };
 }
 
-/** Traduce el `primaryType`/`types` de Google Places a las categorías del itinerario. */
+/** Maps Google Places `primaryType`/`types` to the itinerary categories. */
 export function catFromTypes(types: (string | null | undefined)[]): Cat {
   const t = types.filter(Boolean).join(" ");
   const has = (...k: string[]) => k.some((x) => new RegExp("(^|\\s|_)" + x + "($|\\s|_)").test(t));
@@ -49,7 +49,7 @@ export function catFromTypes(types: (string | null | undefined)[]): Cat {
   return "otro";
 }
 
-/** Enlace público de Google Maps (URL scheme, no requiere guardar datos de Places). */
+/** Public Google Maps link (URL scheme, does not require storing Places data). */
 export function mapsLink(p: { name: string; lat: number; lng: number; googlePlaceId: string | null }): string {
   const q = encodeURIComponent(p.googlePlaceId ? p.name : `${p.lat},${p.lng}`);
   return `https://www.google.com/maps/search/?api=1&query=${q}${p.googlePlaceId ? "&query_place_id=" + encodeURIComponent(p.googlePlaceId) : ""}`;
