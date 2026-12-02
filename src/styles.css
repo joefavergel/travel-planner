@@ -265,6 +265,14 @@ input[type=date]{cursor:pointer;min-width:0}
 .tripmodal .general{margin:0}
 .tsec{display:grid;gap:6px;justify-items:start}
 .tsec h3{margin:0;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted-2)}
+/* ---------- budget screen (interim) ---------- */
+.budgetscreen{position:fixed;inset:0;z-index:1400;overflow-y:auto;background:var(--paper)}
+.bwrap{max-width:720px;margin:0 auto;padding:24px 20px 48px;display:grid;gap:6px}
+.backpill{justify-self:start;display:inline-flex;align-items:center;gap:8px;height:44px;margin-bottom:14px;padding:0 16px 0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-weight:600}
+.backpill svg.i{width:18px;height:18px}
+.bwrap .kicker{margin:0}
+.bwrap h1{font-size:34px}
+.bwrap .budget{padding:14px 0 0}
 @media (max-width:860px){
   .sheet{position:fixed;inset:0;width:auto;z-index:1200;border-left:0}
   .popover{position:fixed;z-index:1200;top:72px;left:16px;right:16px;width:auto;max-width:none}

@@ -6,6 +6,7 @@ import { useTripActions } from "./api/actions";
 import { api, ApiError } from "./api/client";
 import { TripProvider, useTripData } from "./api/derived";
 import { useLiveSync, useTrip } from "./api/hooks";
+import { BudgetScreen } from "./components/BudgetScreen";
 import { EditorDrawer } from "./components/EditorDrawer";
 import { Header, type Status } from "./components/Header";
 import { Icon } from "./components/icons";
@@ -52,6 +53,7 @@ function Shell() {
   const error = useUI((s) => s.error);
   const day = useUI((s) => s.day);
   const overlay = useUI((s) => s.overlay);
+  const screen = useUI((s) => s.screen);
   const { days } = useTripData();
   const scrollRef = useRef<HTMLDivElement>(null);
   useRefreshStalePlaces();
@@ -91,7 +93,8 @@ function Shell() {
 
   return (
     <DragLayer>
-      <div className="app">
+      {/* Home stays mounted under the budget screen (inert), so the Google map keeps its state. */}
+      <div className="app" inert={screen === "budget"}>
         <section className="plan" aria-label="Itinerario">
           <Header status={status} />
           <div className="scroll" ref={scrollRef}>
@@ -102,6 +105,7 @@ function Shell() {
         <TripMap />
       </div>
       {overlay === "trip" ? <TripSettings /> : null}
+      {screen === "budget" ? <BudgetScreen /> : null}
     </DragLayer>
   );
 }
