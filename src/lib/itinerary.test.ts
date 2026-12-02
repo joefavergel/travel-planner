@@ -3,7 +3,7 @@ import { DEFAULT_FLIGHTS, blankItem, buildDays, continuesOn, isDay, newItem, nig
 import type { Place, Trip } from "../../shared/types";
 import { fmtDur } from "../../shared/util";
 import { catFromTypes } from "./geo";
-import { budgetOf, dayLegs, facts, onDay, whereAt, flightInfo, layoverAfter, modeAt, numbering, optionsOf, placeMap, sorted, unassignedPlaces, usage } from "./itinerary";
+import { budgetOf, dayBudget, dayLegs, dayTotal, facts, onDay, whereAt, flightInfo, layoverAfter, modeAt, numbering, optionsOf, placeMap, sorted, unassignedPlaces, usage } from "./itinerary";
 
 const place = (id: string): Place => ({
   id, googlePlaceId: null, name: id, lat: 12.5, lng: -81.7, approx: false, cat: "otro", primaryType: null, note: "", fetchedAt: null, createdAt: 0,
@@ -73,6 +73,37 @@ describe("itinerario", () => {
       ["Presupuesto ", "$ 180.000", ""],
       ["Gastado ", "$ 80.000", ""],
     ]);
+  });
+
+  it("sums a day's budget, counting each item on the day it starts", () => {
+    const items = [
+      blankItem({ id: "v", kind: "flight", day: "2026-11-10", cost: 400000 }),
+      blankItem({ id: "h", kind: "hotel", day: "2026-11-10", endDay: "2026-11-13", cost: 900000 }),
+      blankItem({ id: "t", day: "2026-11-10", endDay: "2026-11-11", cost: 150000, spent: 120000 }),
+      blankItem({ id: "x", day: "2026-11-11", cost: 30000 }),
+    ];
+    expect(dayBudget(items, "2026-11-10")).toEqual({ budget: 1450000, spent: 120000, pending: 1300000, projected: 1420000, pendingCount: 2 });
+    expect(dayBudget(items, "2026-11-11")).toEqual({ budget: 30000, spent: 0, pending: 30000, projected: 30000, pendingCount: 1 });
+    expect(dayBudget(items, "2026-11-13").projected).toBe(0);
+  });
+
+  it("shows the budget before the day and the spending from the day itself on", () => {
+    const items = [
+      blankItem({ id: "a", day: "2026-11-10", cost: 100000 }),
+      blankItem({ id: "b", day: "2026-11-10", cost: 50000, spent: 70000 }),
+      blankItem({ id: "c", day: "2026-11-10", spent: 20000 }),
+      blankItem({ id: "d", day: "2026-11-11", cost: 30000, spent: 25000 }),
+      blankItem({ id: "e", day: "2026-11-12", spent: 40000 }),
+    ];
+    const before = new Date(2026, 10, 9, 23, 59);
+    const sameDay = new Date(2026, 10, 10, 8, 0);
+    const after = new Date(2026, 10, 13, 0, 1);
+    expect(dayTotal(items, "2026-11-10", before)).toEqual({ past: false, amount: 150000, pending: false });
+    expect(dayTotal(items, "2026-11-10", sameDay)).toEqual({ past: true, amount: 190000, pending: true });
+    expect(dayTotal(items, "2026-11-10", after)).toEqual({ past: true, amount: 190000, pending: true });
+    expect(dayTotal(items, "2026-11-11", after)).toEqual({ past: true, amount: 25000, pending: false });
+    expect(dayTotal(items, "2026-11-12", before)).toBeNull();
+    expect(dayTotal(items, "2026-11-13", after)).toBeNull();
   });
 
   it("relaciona varias opciones con una actividad", () => {

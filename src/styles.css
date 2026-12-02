@@ -334,6 +334,9 @@ input[type=date]{cursor:pointer;min-width:0}
 .brow .btitle small{font-size:12px;color:var(--muted)}
 .brow .btitle:hover b{text-decoration:underline}
 .brow .chips{grid-column:2/-1}
+.dtotal{margin:4px 49px 12px 103px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--day) 35%,transparent);display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}
+.dtotal b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.dtotal.pending,.dtotal.pending b{color:var(--accent)}
 
 @media (max-width:860px){
   .tabs{padding:0 16px}

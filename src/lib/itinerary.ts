@@ -133,6 +133,27 @@ export function budgetOf(items: Item[]): Budget {
   return { budget, spent, pending, projected: spent + pending, pendingCount };
 }
 
+/**
+ * Totals for one day: each item counts in full on the day it starts (where its amounts are shown):
+ * a flight on its departure day, a hotel on its check-in day and a multi-day activity on its first day.
+ */
+export const dayBudget = (items: Item[], day: string): Budget => budgetOf(items.filter((it) => it.day === day));
+
+/** Day footer. Before the day, the budget; from the day itself on, the spending (unconfirmed items at their budget). */
+export interface DayTotal {
+  past: boolean;
+  amount: number;
+  /** The day has started and some amounts are not yet confirmed as spent. */
+  pending: boolean;
+}
+
+export function dayTotal(items: Item[], day: string, today = new Date()): DayTotal | null {
+  const t = [today.getFullYear(), today.getMonth() + 1, today.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  const b = dayBudget(items, day);
+  if (day > t) return b.budget ? { past: false, amount: b.budget, pending: false } : null;
+  return b.projected ? { past: true, amount: b.projected, pending: b.pendingCount > 0 } : null;
+}
+
 /** Cómo usa una actividad un sitio: como lugar elegido o como una de sus opciones. */
 export interface Use {
   it: Item;
