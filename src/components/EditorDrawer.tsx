@@ -182,6 +182,7 @@ function EditorForm() {
     };
     act.saveItem.mutate(it, { onError: (e) => ui.setError(e.message) });
     ui.closeEditor();
+    ui.reveal(it);
     ui.select(it.id, "list");
   };
 

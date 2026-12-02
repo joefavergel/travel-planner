@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { CATS, continuesOn, dayDiff, isDay, KIND_LABEL, newItem, nightsOf, type DayInfo } from "../../shared/trip";
 import { ITEM_KINDS, type Item, type ItemKind } from "../../shared/types";
 import { fmtDur, isTime, money, newId, safeUrl } from "../../shared/util";
-import { focusItem, useTripData } from "../api/derived";
+import { focusItem, useSelectedDay, useTripData } from "../api/derived";
 import { arrivesNextDay, dayTotal, flightInfo, layoverAfter, optionsOf } from "../lib/itinerary";
 import { useUI } from "../state/ui";
 import { MoneyChips } from "./Budget";
@@ -15,17 +15,14 @@ const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)
 
 export function Timeline({ scrollRef }: { scrollRef: React.RefObject<HTMLDivElement | null> }) {
   const data = useTripData();
-  const scrollDay = useUI((s) => s.scrollDay);
+  const day = useSelectedDay();
   const selN = useUI((s) => s.selN);
   const root = useRef<HTMLDivElement>(null);
 
-  // Go to a day from the day bar.
+  // A new day starts at the top.
   useEffect(() => {
-    if (!scrollDay) return;
-    const sec = document.getElementById("day-" + scrollDay.day);
-    const sc = scrollRef.current;
-    if (sec && sc) sc.scrollTo({ top: sec.offsetTop - sc.offsetTop, behavior: reduceMotion() ? "auto" : "smooth" });
-  }, [scrollDay, scrollRef]);
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [day, scrollRef]);
 
   // If the selection came from the map, scroll the row into view.
   useEffect(() => {
@@ -39,9 +36,7 @@ export function Timeline({ scrollRef }: { scrollRef: React.RefObject<HTMLDivElem
 
   return (
     <div ref={root} onMouseLeave={() => useUI.getState().setHot(null)}>
-      {data.days.map((d) => (
-        <DaySection key={d.d} d={d} rows={dayRows(data.list, d.d)} />
-      ))}
+      <DaySection d={data.day(day)} rows={dayRows(data.list, day)} />
     </div>
   );
 }

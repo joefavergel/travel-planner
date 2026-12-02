@@ -14,7 +14,7 @@ import { Fragment, useEffect, useState } from "react";
 import { AIR, CATS, ISLAND_BOUNDS, MODE_LABEL } from "../../../shared/trip";
 import type { AirportCode } from "../../../shared/types";
 import { useTripActions } from "../../api/actions";
-import { focusDay, useTripData } from "../../api/derived";
+import { focusDay, useSelectedDay, useTripData } from "../../api/derived";
 import { useRoutes } from "../../api/hooks";
 import { arc, boundsOf, mapsLink } from "../../lib/geo";
 import { dayLegs, onDay, optionLetter, type Leg } from "../../lib/itinerary";
@@ -114,11 +114,11 @@ function GoogleLayer() {
   );
 }
 
-/** Day chosen in the map filter, or null if all are shown (also if that day is no longer in the trip). */
+/** Day shown on the map: the selected day, or null when the map shows the whole trip. */
 function useMapDay(): string | null {
-  const { days } = useTripData();
-  const d = useUI((s) => s.mapDay);
-  return d && days.some((x) => x.d === d) ? d : null;
+  const day = useSelectedDay();
+  const scope = useUI((s) => s.mapScope);
+  return scope === "day" ? day : null;
 }
 
 /* ---------- camera: applies focus requests from the rest of the app ---------- */
@@ -171,7 +171,10 @@ function FlightLayer() {
             strokeOpacity={0}
             strokeWeight={8}
             icons={icons}
-            onClick={() => useUI.getState().select(f.id, "map")}
+            onClick={() => {
+              useUI.getState().reveal(f);
+              useUI.getState().select(f.id, "map");
+            }}
           />
         );
       })}
@@ -265,7 +268,10 @@ function ActivityPins() {
             zIndex={isSel ? 1000 : hot === it.id ? 900 : nums[it.id]}
             anchorLeft="-50%"
             anchorTop="-50%"
-            onClick={() => useUI.getState().select(it.id, "map")}
+            onClick={() => {
+              useUI.getState().reveal(it);
+              useUI.getState().select(it.id, "map");
+            }}
             onMouseEnter={() => useUI.getState().setHot(it.id)}
             onMouseLeave={() => useUI.getState().setHot(null)}
           >
@@ -321,7 +327,11 @@ function SavedPins() {
             anchorTop="-50%"
             onClick={() => {
               const ui = useUI.getState();
-              if (!ui.editor) ui.select(o.itemId, "map");
+              if (!ui.editor) {
+                const it = list.find((x) => x.id === o.itemId);
+                if (it) ui.reveal(it);
+                ui.select(o.itemId, "map");
+              }
               ui.setCandidate(savedToCandidate(o.p));
             }}
             onMouseEnter={() => useUI.getState().setHot(o.itemId)}
@@ -540,9 +550,11 @@ function DayFilter() {
       value={mapDay ?? ""}
       style={mapDay ? { ["--day" as string]: data.day(mapDay).c } : undefined}
       onChange={(e) => {
-        const d = e.target.value || null;
-        useUI.getState().setMapDay(d);
-        if (d) focusDay(data, d);
+        const d = e.target.value;
+        if (d) {
+          useUI.getState().selectDay(d);
+          focusDay(data, d);
+        } else useUI.getState().setMapScope("trip");
       }}
     >
       <option value="">Todos los días</option>

@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { airport, buildDays, continuesOn, dayInfo, isDay, type DayInfo } from "../../shared/trip";
 import type { Item, Place, Trip } from "../../shared/types";
 import { boundsOf } from "../lib/geo";
+import { defaultDay, localDay } from "../lib/home";
 import { numbering, placeMap, sorted, usage, type Use } from "../lib/itinerary";
 import { useUI } from "../state/ui";
 
@@ -37,6 +38,13 @@ export function useTripData(): TripData {
   return v;
 }
 
+/** Day shown in the timeline: the chosen one, or the default while none is chosen (or it left the trip). */
+export function useSelectedDay(): string {
+  const { days } = useTripData();
+  const d = useUI((s) => s.day);
+  return d && days.some((x) => x.d === d) ? d : defaultDay(days.map((x) => x.d), localDay());
+}
+
 /** Frames a day on the map: its places, or its airports, or the overview. */
 export function focusDay(data: TripData, day: string) {
   const ui = useUI.getState();
@@ -59,17 +67,17 @@ export function focusDay(data: TripData, day: string) {
   ui.focus({ kind: "bounds", bounds: b, maxZoom: 14.5 });
 }
 
-/** Moves the map to an activity (or to a flight's path). */
-export function focusItem(data: TripData, id: string) {
+/** Moves the map to an activity (or to a flight's path). `padRight`: pixels of the map hidden on the right. */
+export function focusItem(data: TripData, id: string, padRight?: number) {
   const ui = useUI.getState();
   const it = data.trip.items.find((x) => x.id === id);
   if (!it) return;
   if (it.kind === "flight") {
     const a = airport(it.from),
       b = airport(it.to);
-    if (a && b) ui.focus({ kind: "bounds", bounds: boundsOf([a, b])!, maxZoom: 9 });
+    if (a && b) ui.focus({ kind: "bounds", bounds: boundsOf([a, b])!, maxZoom: 9, padRight });
     return;
   }
   const p = it.placeId ? data.places.get(it.placeId) : null;
-  if (p) ui.focus({ kind: "point", lat: p.lat, lng: p.lng, zoom: 14 });
+  if (p) ui.focus({ kind: "point", lat: p.lat, lng: p.lng, zoom: 14, padRight });
 }
