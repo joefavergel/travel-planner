@@ -6,13 +6,12 @@ import { useTripActions } from "./api/actions";
 import { api, ApiError } from "./api/client";
 import { TripProvider, useTripData } from "./api/derived";
 import { useLiveSync, useTrip } from "./api/hooks";
-import { BackupModal } from "./components/BackupModal";
 import { EditorDrawer } from "./components/EditorDrawer";
 import { Header, type Status } from "./components/Header";
 import { Icon } from "./components/icons";
 import { TripMap } from "./components/map/TripMap";
-import { NotesBox } from "./components/NotesBox";
 import { Timeline } from "./components/Timeline";
+import { TripSettings } from "./components/TripSettings";
 import { defaultDay, localDay } from "./lib/home";
 import { HAS_GOOGLE, STALE_MS, useFetchPlace } from "./lib/places";
 import { useUI } from "./state/ui";
@@ -52,8 +51,8 @@ function Shell() {
   const saving = useIsMutating();
   const error = useUI((s) => s.error);
   const day = useUI((s) => s.day);
+  const overlay = useUI((s) => s.overlay);
   const { days } = useTripData();
-  const [backup, setBackup] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   useRefreshStalePlaces();
 
@@ -61,6 +60,18 @@ function Shell() {
   useEffect(() => {
     if (!day || !days.some((d) => d.d === day)) useUI.setState({ day: defaultDay(days.map((d) => d.d), localDay()) });
   }, [day, days]);
+
+  // Esc closes the open overlay. Events a component already stopped (e.g. the amount form) never get here.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || useUI.getState().overlay === "none") return;
+      // Blurring first lets a focused field (the trip notes) save before it unmounts.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      useUI.getState().closeOverlay();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     if (!error) return;
@@ -73,7 +84,7 @@ function Shell() {
     : saving
       ? { kind: "busy", text: "Guardando…" }
       : live === "live"
-        ? { kind: "ok", text: "Compartido · guardado" }
+        ? { kind: "ok", text: "Sincronizado" }
         : live === "offline"
           ? { kind: "bad", text: "Sin conexión: puede estar desactualizado" }
           : { kind: "busy", text: "Conectando…" };
@@ -85,18 +96,12 @@ function Shell() {
           <Header status={status} />
           <div className="scroll" ref={scrollRef}>
             <Timeline scrollRef={scrollRef} />
-            <NotesBox />
-            <div className="foot">
-              <button type="button" className="linkbtn" onClick={() => setBackup(true)}>
-                Respaldo: copiar o cargar el itinerario
-              </button>
-            </div>
           </div>
           <EditorDrawer />
         </section>
         <TripMap />
       </div>
-      {backup ? <BackupModal onClose={() => setBackup(false)} /> : null}
+      {overlay === "trip" ? <TripSettings /> : null}
     </DragLayer>
   );
 }

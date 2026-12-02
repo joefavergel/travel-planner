@@ -21,7 +21,10 @@ import { HAS_GOOGLE, useFetchPlace } from "../../lib/places";
 import { useUI, type Candidate } from "../../state/ui";
 import { fmtDur } from "../../../shared/util";
 import { Icon, MODE_ICON, Stroke } from "../icons";
+import { AccountPopover } from "../AccountPopover";
+import { ActivitySheet } from "../ActivitySheet";
 import { OptionTarget } from "../OptionTarget";
+import { SavedPanel } from "../SavedPanel";
 import { PlaceSearch, savedToCandidate } from "../PlaceSearch";
 import { FloatingButtons, RouteCard } from "./MapControls";
 
@@ -34,6 +37,7 @@ const FLIGHT_COLOR = "#d6dfe0";
 
 /** Google map with the itinerary: replaces the Leaflet MapView from the original HTML. */
 export function TripMap() {
+  const overlay = useUI((s) => s.overlay);
   return (
     <section className="mapwrap" aria-label="Mapa">
       {HAS_GOOGLE ? <GoogleLayer /> : <NoMap text="Falta VITE_GOOGLE_MAPS_API_KEY en .env. El itinerario sigue funcionando sin el mapa." />}
@@ -48,6 +52,7 @@ export function TripMap() {
       <PickBar />
       <RouteCard />
       <FloatingButtons />
+      {overlay === "sheet" ? <ActivitySheet /> : overlay === "saved" ? <SavedPanel /> : overlay === "account" ? <AccountPopover /> : null}
     </section>
   );
 }

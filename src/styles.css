@@ -106,8 +106,6 @@ h1 em{font-style:normal;color:var(--accent)}
 .general label{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted-2)}
 textarea,input[type=text],input[type=time],input[type=date],input[type=number],input[type=url],input[type=search],select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 textarea{resize:vertical;min-height:84px}
-.foot{margin:10px 20px 0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:12px;color:var(--muted-2)}
-.linkbtn{border:0;background:none;padding:0;color:var(--ink);text-decoration:underline;font-size:12px}
 
 /* ---------- buttons ---------- */
 .btn{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:8px 14px;font-weight:600}
@@ -229,6 +227,51 @@ input[type=date]{cursor:pointer;min-width:0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;scroll-behavior:auto !important}}
 
+/* ---------- overlays: activity sheet, saved places panel, account popover, trip settings ---------- */
+.kicker{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted-2)}
+.iconbtn.sm{width:40px;height:40px;border-radius:10px;background:none;font:600 18px/1 var(--body)}
+.sheet{--day:var(--line-strong);position:absolute;z-index:700;top:0;right:0;bottom:0;width:460px;max-width:100%;display:flex;flex-direction:column;background:var(--surface-1);border-left:1px solid var(--line-strong);box-shadow:var(--shadow-dialog)}
+.sheet>header{display:flex;align-items:flex-start;gap:8px;padding:18px 20px 14px;border-bottom:4px solid var(--day)}
+.sheet>header>div{flex:1;min-width:0}
+.sheet .kicker{color:var(--day)}
+.sheet h2{margin:4px 0 0;font:800 22px/1.15 var(--display);overflow-wrap:anywhere}
+.sheetbody{flex:1;min-height:0;overflow-y:auto;padding:18px 20px 24px}
+.fields{margin:0;display:grid;gap:12px}
+.fields>div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;font-size:14px}
+.fields dt{color:var(--muted-2)}
+.fields dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fields a{color:var(--info-fg)}
+.savedpanel>header{border-bottom:1px solid var(--line)}
+.savedpanel h2{margin:0}
+.savedpanel .sheetbody{padding:0 0 24px}
+.popover{position:absolute;z-index:700;top:76px;right:20px;width:320px;max-width:calc(100% - 40px);display:grid;gap:14px;padding:16px;border-radius:16px;background:var(--surface-1);border:1px solid var(--line-strong);box-shadow:var(--shadow-dialog)}
+.pophead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tripcard{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.tripcard .bars{display:flex;gap:2px}
+.tripcard .bars span{width:4px;height:24px;border-radius:2px}
+.tripcard .tc{flex:1;display:grid}
+.tripcard small{font-size:12px;color:var(--muted)}
+.tripcard svg.i{width:18px;height:18px;color:var(--ok)}
+.logout{justify-self:start;border:0;padding:0;background:none;color:var(--accent);font-size:13px;font-weight:600;text-decoration:underline}
+.scrim{position:fixed;inset:0;z-index:1500;background:var(--scrim)}
+.tripmodal{position:absolute;left:50%;top:88px;transform:translateX(-50%);width:640px;max-width:calc(100% - 32px);max-height:calc(100% - 120px);overflow-y:auto;display:grid;gap:16px;padding:22px;border-radius:20px;background:var(--surface-1);border:1px solid var(--line-strong);box-shadow:var(--shadow-dialog)}
+.tripmodal>header{display:flex;align-items:flex-start;gap:12px}
+.tripmodal>header>div{flex:1}
+.tripmodal h2{margin:2px 0 0;font:800 28px/1.1 var(--display)}
+.tripmodal h2 em{font-style:normal;color:var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px}
+.tiles>div{display:grid;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.tiles small{font-size:12px;color:var(--muted)}
+.tripmodal .general{margin:0}
+.tsec{display:grid;gap:6px;justify-items:start}
+.tsec h3{margin:0;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted-2)}
+@media (max-width:860px){
+  .sheet{position:fixed;inset:0;width:auto;z-index:1200;border-left:0}
+  .popover{position:fixed;z-index:1200;top:72px;left:16px;right:16px;width:auto;max-width:none}
+  .tripmodal{top:16px;max-height:calc(100% - 32px)}
+  .tiles{grid-template-columns:1fr}
+}
+
 /* ================= new in the web app ================= */
 .pin{cursor:pointer}
 .pin.saved{--c:var(--muted-2);padding:0;background:var(--surface-2);color:var(--muted-2);border:2.5px solid var(--muted-2);width:22px;height:22px}
@@ -236,11 +279,6 @@ input[type=date]{cursor:pointer;min-width:0}
 .pin.saved.hot,.pin.saved.sel{--c:var(--accent);border-color:var(--accent);color:var(--accent)}
 .apt{cursor:default}
 
-/* Itinerary / Saved places tabs */
-.tabs{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line)}
-.tabs button{border:0;background:none;padding:9px 10px 8px;font-weight:600;font-size:14px;color:var(--muted-2);border-bottom:3px solid transparent;margin-bottom:-1px;display:inline-flex;gap:6px;align-items:center}
-.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
-.tabs .count{font-size:11.5px;font-weight:700;background:var(--line);color:var(--ink);border-radius:999px;padding:0 7px;font-variant-numeric:tabular-nums}
 
 /* drop target */
 .daynav button.drop,.day.drop>header{outline:2px dashed var(--day);outline-offset:2px}
@@ -347,7 +385,6 @@ input[type=date]{cursor:pointer;min-width:0}
 .dtotal.pending,.dtotal.pending b{color:var(--accent)}
 
 @media (max-width:860px){
-  .tabs{padding:0 16px}
   .saved{padding:10px 16px 0}
   .budget{padding:12px 16px 0}
 }

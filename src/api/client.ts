@@ -27,6 +27,7 @@ const put = <T>(path: string, data: unknown) => call<T>(path, { method: "PUT", b
 export const api = {
   session: () => call<{ authRequired: boolean; ok: boolean }>("/session"),
   login: (code: string) => call<{ ok: true }>("/login", { method: "POST", body: JSON.stringify({ code }) }),
+  logout: () => call<{ ok: true }>("/logout", { method: "POST" }),
   trip: () => call<Trip>("/trip"),
   savePlace: (p: Place) => put<Place>("/places/" + encodeURIComponent(p.id), p),
   deletePlace: (id: string) => call("/places/" + encodeURIComponent(id), { method: "DELETE" }),
