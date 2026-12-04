@@ -4,18 +4,16 @@ import { APIProvider } from "@vis.gl/react-google-maps";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTripActions } from "./api/actions";
 import { api, ApiError } from "./api/client";
-import { TripProvider, useTripData } from "./api/derived";
+import { focusDay, TripProvider, useSelectedDay, useTripData } from "./api/derived";
 import { useLiveSync, useTrip } from "./api/hooks";
-import { BackupModal } from "./components/BackupModal";
-import { BudgetPanel } from "./components/Budget";
+import { BudgetScreen } from "./components/BudgetScreen";
 import { EditorDrawer } from "./components/EditorDrawer";
 import { Header, type Status } from "./components/Header";
 import { Icon } from "./components/icons";
 import { TripMap } from "./components/map/TripMap";
-import { NotesBox } from "./components/NotesBox";
-import { SavedPlaces } from "./components/SavedPlaces";
 import { Timeline } from "./components/Timeline";
-import { budgetOf } from "./lib/itinerary";
+import { TripSettings } from "./components/TripSettings";
+import { defaultDay, localDay } from "./lib/home";
 import { HAS_GOOGLE, STALE_MS, useFetchPlace } from "./lib/places";
 import { useUI } from "./state/ui";
 
@@ -53,12 +51,39 @@ function Shell() {
   const live = useLiveSync(true);
   const saving = useIsMutating();
   const error = useUI((s) => s.error);
-  const tab = useUI((s) => s.tab);
-  const { trip } = useTripData();
-  const { pendingCount } = budgetOf(trip.items);
-  const [backup, setBackup] = useState(false);
+  const day = useUI((s) => s.day);
+  const overlay = useUI((s) => s.overlay);
+  const screen = useUI((s) => s.screen);
+  const data = useTripData();
+  const { days } = data;
+  const selectedDay = useSelectedDay();
+  const framed = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   useRefreshStalePlaces();
+
+  // Default day: today if it falls within the trip, otherwise the first day (also when the chosen day left the trip).
+  useEffect(() => {
+    if (!day || !days.some((d) => d.d === day)) useUI.setState({ day: defaultDay(days.map((d) => d.d), localDay()) });
+  }, [day, days]);
+
+  // Frame the day shown on load, once (later the day cards and the map controls move the camera).
+  useEffect(() => {
+    if (framed.current) return;
+    framed.current = true;
+    focusDay(data, selectedDay);
+  }, [data, selectedDay]);
+
+  // Esc closes the open overlay. Events a component already stopped (e.g. the amount form) never get here.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || useUI.getState().overlay === "none") return;
+      // Blurring first lets a focused field (the trip notes) save before it unmounts.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      useUI.getState().closeOverlay();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     if (!error) return;
@@ -71,54 +96,26 @@ function Shell() {
     : saving
       ? { kind: "busy", text: "Guardando…" }
       : live === "live"
-        ? { kind: "ok", text: "Compartido · guardado" }
+        ? { kind: "ok", text: "Sincronizado" }
         : live === "offline"
           ? { kind: "bad", text: "Sin conexión: puede estar desactualizado" }
           : { kind: "busy", text: "Conectando…" };
 
   return (
     <DragLayer>
-      <div className="app">
+      {/* Home stays mounted under the budget screen (inert), so the Google map keeps its state. */}
+      <div className="app" inert={screen === "budget"}>
         <section className="plan" aria-label="Itinerario">
           <Header status={status} />
-          <div className="tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => useUI.getState().setTab("plan")}>
-              Itinerario
-            </button>
-            <button type="button" role="tab" aria-selected={tab === "places"} onClick={() => useUI.getState().setTab("places")}>
-              Sitios guardados <span className="count">{trip.places.length}</span>
-            </button>
-            <button type="button" role="tab" aria-selected={tab === "budget"} onClick={() => useUI.getState().setTab("budget")}>
-              Presupuesto
-              {pendingCount ? (
-                <span className="count" title="Por confirmar como gasto">
-                  {pendingCount}
-                </span>
-              ) : null}
-            </button>
-          </div>
           <div className="scroll" ref={scrollRef}>
-            {tab === "plan" ? (
-              <>
-                <Timeline scrollRef={scrollRef} />
-                <NotesBox />
-              </>
-            ) : tab === "places" ? (
-              <SavedPlaces />
-            ) : (
-              <BudgetPanel />
-            )}
-            <div className="foot">
-              <button type="button" className="linkbtn" onClick={() => setBackup(true)}>
-                Respaldo: copiar o cargar el itinerario
-              </button>
-            </div>
+            <Timeline scrollRef={scrollRef} />
           </div>
           <EditorDrawer />
         </section>
         <TripMap />
       </div>
-      {backup ? <BackupModal onClose={() => setBackup(false)} /> : null}
+      {overlay === "trip" ? <TripSettings /> : null}
+      {screen === "budget" ? <BudgetScreen /> : null}
     </DragLayer>
   );
 }

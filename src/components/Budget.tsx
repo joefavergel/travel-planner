@@ -66,6 +66,23 @@ function AmountForm({
   );
 }
 
+/** Confirms an unconfirmed budget as spend: the amount comes prefilled with the budget. */
+export function ConfirmSpend({ it, onDone }: { it: Item; onDone: () => void }) {
+  const { setMoney } = useTripActions();
+  return (
+    <AmountForm
+      label="Gasto real en pesos"
+      initial={it.spent ?? it.cost}
+      submit="Confirmar"
+      onSave={(n) => {
+        setMoney(it.id, { spent: n });
+        onDone();
+      }}
+      onCancel={onDone}
+    />
+  );
+}
+
 type Editing = "cost" | "spent" | null;
 
 const KIND_PLURAL: Record<ItemKind, string> = { flight: "Vuelos", hotel: "Hoteles", act: "Actividades" };
@@ -255,7 +272,7 @@ function BudgetRow({ it }: { it: Item }) {
       <span className="bic">
         <Icon name={KIND_ICON[it.kind]} className="" />
       </span>
-      <button type="button" className="btitle" title="Abrir para editar" onClick={() => useUI.getState().openEditor({ ...it }, false, true)}>
+      <button type="button" className="btitle" title="Abrir para editar" onClick={() => useUI.getState().openEditor({ ...it }, false)}>
         <b>{it.title || (it.kind === "flight" ? `Vuelo ${it.from} → ${it.to}` : "Sin título")}</b>
         <small>
           {d.dow} {d.n} de {d.month}

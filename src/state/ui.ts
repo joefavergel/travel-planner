@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Cat, Item } from "../../shared/types";
+import { showsOn } from "../lib/home";
 
 /** A place being looked at on the map (search result, Google POI or saved place). */
 export interface Candidate {
@@ -16,9 +17,10 @@ export interface Candidate {
   savedId?: string;
 }
 
+/** `padRight`: pixels of the map hidden on the right (by the sheet), so the target lands in the visible part. */
 export type Camera =
-  | { kind: "bounds"; bounds: google.maps.LatLngBoundsLiteral; maxZoom?: number; n: number }
-  | { kind: "point"; lat: number; lng: number; zoom: number; n: number }
+  | { kind: "bounds"; bounds: google.maps.LatLngBoundsLiteral; maxZoom?: number; padRight?: number; n: number }
+  | { kind: "point"; lat: number; lng: number; zoom: number; padRight?: number; n: number }
   | { kind: "view"; view: "island" | "route"; n: number };
 
 interface Editor {
@@ -33,8 +35,12 @@ interface Pick {
   done: (ll: { lat: number; lng: number }) => void;
 }
 
+/** What `reveal` needs to know about an item (`Pick` is shadowed by the interface above). */
+type Dated = { kind: Item["kind"]; day: string; endDay: string };
+
+export type Overlay = "none" | "trip" | "account" | "sheet" | "saved";
+
 interface UI {
-  tab: "plan" | "places" | "budget";
   sel: string | null;
   /** who requested the selection: "map" scrolls the list, "list" moves the map. */
   selFrom: "map" | "list" | null;
@@ -44,17 +50,21 @@ interface UI {
   candidate: Candidate | null;
   pick: Pick | null;
   camera: Camera | null;
-  view: "island" | "route";
-  /** Day shown on the map (null = all). */
-  mapDay: string | null;
-  scrollDay: { day: string; n: number } | null;
   error: string | null;
+  screen: "home" | "budget";
+  /** Day shown in the timeline. null only until Shell sets the default (readers use useSelectedDay). */
+  day: string | null;
+  /** The map shows the selected day or the whole trip. */
+  mapScope: "day" | "trip";
+  /** The one overlay that is open (at most one at a time). */
+  overlay: Overlay;
+  /** Item shown in the read-only sheet; set only while overlay === "sheet". */
+  sheetId: string | null;
 
-  setTab(t: UI["tab"]): void;
   select(id: string | null, from?: "map" | "list"): void;
   setHot(id: string | null): void;
-  /** `keepTab`: don't switch to the Itinerary tab (closing the editor returns to the tab the user was on). */
-  openEditor(item: Item, isNew: boolean, keepTab?: boolean): void;
+  /** Also closes any overlay, returns to home and shows the item's day. */
+  openEditor(item: Item, isNew: boolean): void;
   patchEditor(p: Partial<Item>): void;
   moveDraft(ll: { lat: number; lng: number } | null): void;
   closeEditor(): void;
@@ -63,14 +73,24 @@ interface UI {
   stopPick(): void;
   focus(c: Omit<Extract<Camera, { kind: "bounds" }>, "n"> | Omit<Extract<Camera, { kind: "point" }>, "n">): void;
   setView(v: "island" | "route"): void;
-  setMapDay(day: string | null): void;
-  goDay(day: string): void;
   setError(e: string | null): void;
+  setScreen(s: UI["screen"]): void;
+  /** Day strip: shows the day in the timeline and on the map (mapScope = "day"), and closes the sheet. */
+  selectDay(day: string): void;
+  /** If the item has no row on the current day, shows its first day. Keeps mapScope. */
+  reveal(it: Dated): void;
+  setMapScope(s: UI["mapScope"]): void;
+  /** Opens trip, account or saved; calling it with the one already open closes it. */
+  toggleOverlay(o: "trip" | "account" | "saved"): void;
+  openSheet(id: string): void;
+  closeOverlay(): void;
 }
+
+/** The day to show so that the item has a row on it (no change if it already has one on the current day). */
+const revealed = (s: { day: string | null }, it: Dated) => (s.day && showsOn(it, s.day) ? {} : { day: it.day });
 
 let n = 0;
 export const useUI = create<UI>((set) => ({
-  tab: "plan",
   sel: null,
   selFrom: null,
   selN: 0,
@@ -79,15 +99,17 @@ export const useUI = create<UI>((set) => ({
   candidate: null,
   pick: null,
   camera: null,
-  view: "island",
-  mapDay: null,
-  scrollDay: null,
   error: null,
+  screen: "home",
+  day: null,
+  mapScope: "day",
+  overlay: "none",
+  sheetId: null,
 
-  setTab: (tab) => set({ tab }),
-  select: (sel, from = "list") => set({ sel, selFrom: from, selN: ++n, ...(from === "map" ? { tab: "plan" } : {}) }),
+  select: (sel, from = "list") => set({ sel, selFrom: from, selN: ++n }),
   setHot: (hot) => set((s) => (s.hot === hot ? s : { hot })),
-  openEditor: (item, isNew, keepTab = false) => set({ editor: { item, isNew, moved: null }, candidate: null, ...(keepTab ? {} : { tab: "plan" }) }),
+  openEditor: (item, isNew) =>
+    set((s) => ({ editor: { item, isNew, moved: null }, candidate: null, overlay: "none", sheetId: null, screen: "home", ...revealed(s, item) })),
   patchEditor: (p) => set((s) => (s.editor ? { editor: { ...s.editor, item: { ...s.editor.item, ...p }, moved: "placeId" in p ? null : s.editor.moved } } : s)),
   moveDraft: (moved) => set((s) => (s.editor ? { editor: { ...s.editor, moved } } : s)),
   closeEditor: () => set({ editor: null, pick: null }),
@@ -95,8 +117,13 @@ export const useUI = create<UI>((set) => ({
   startPick: (pick) => set({ pick, candidate: null }),
   stopPick: () => set({ pick: null }),
   focus: (c) => set({ camera: { ...c, n: ++n } as Camera }),
-  setView: (view) => set({ view, camera: { kind: "view", view, n: ++n } }),
-  setMapDay: (mapDay) => set({ mapDay }),
-  goDay: (day) => set({ scrollDay: { day, n: ++n }, tab: "plan" }),
+  setView: (view) => set({ camera: { kind: "view", view, n: ++n } }),
   setError: (error) => set({ error }),
+  setScreen: (screen) => set({ screen }),
+  selectDay: (day) => set((s) => ({ day, mapScope: "day", ...(s.overlay === "sheet" ? { overlay: "none", sheetId: null } : {}) })),
+  reveal: (it) => set((s) => revealed(s, it)),
+  setMapScope: (mapScope) => set({ mapScope }),
+  toggleOverlay: (o) => set((s) => ({ overlay: s.overlay === o ? "none" : o, sheetId: null })),
+  openSheet: (sheetId) => set({ overlay: "sheet", sheetId }),
+  closeOverlay: () => set({ overlay: "none", sheetId: null }),
 }));

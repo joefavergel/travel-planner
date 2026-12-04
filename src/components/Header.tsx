@@ -1,24 +1,43 @@
 import { useDroppable } from "@dnd-kit/core";
 import { rangeLabel, type DayInfo } from "../../shared/trip";
-import { focusDay, useTripData } from "../api/derived";
-import { facts } from "../lib/itinerary";
+import { focusDay, useSelectedDay, useTripData } from "../api/derived";
+import { savedLabel } from "../lib/home";
+import { facts, unassignedPlaces } from "../lib/itinerary";
 import { useUI } from "../state/ui";
+import { Stroke } from "./icons";
 
 export type Status = { kind: "ok" | "busy" | "bad"; text: string };
 
 export function Header({ status }: { status: Status }) {
   const data = useTripData();
+  const overlay = useUI((s) => s.overlay);
+  const n = data.days.length;
+  const [sa, sb, sc] = savedLabel(unassignedPlaces(data.trip).length, data.trip.places.length);
   return (
     <div className="head">
       <div className="eyebrow">
-        <span>{rangeLabel(data.days)}</span>
+        <span>
+          {rangeLabel(data.days)} · {n} {n === 1 ? "día" : "días"} · 2 viajeros
+        </span>
         <span className="status" data-s={status.kind} role="status">
           {status.text}
         </span>
       </div>
-      <h1>
-        San Andrés, <em>los dos</em>
-      </h1>
+      <div className="titlerow">
+        <h1>
+          San Andrés, <em>los dos</em>
+        </h1>
+        <button
+          type="button"
+          className="iconbtn"
+          aria-label="Configurar el viaje"
+          title="Configurar el viaje"
+          aria-expanded={overlay === "trip"}
+          onClick={() => useUI.getState().toggleOverlay("trip")}
+        >
+          <Stroke name="sliders" />
+        </button>
+      </div>
       <div className="facts">
         {facts(data.trip).map(([a, b, c], i) => (
           <span key={i}>
@@ -27,6 +46,11 @@ export function Header({ status }: { status: Status }) {
             {c}
           </span>
         ))}
+        <button type="button" className="savedbtn" aria-expanded={overlay === "saved"} onClick={() => useUI.getState().toggleOverlay("saved")}>
+          {sa}
+          {sb ? <b>{sb}</b> : null}
+          {sc}
+        </button>
       </div>
       <nav className="daynav" aria-label="Días del viaje">
         {data.days.map((d) => (
@@ -40,7 +64,7 @@ export function Header({ status }: { status: Status }) {
 function DayButton({ d, count }: { d: DayInfo; count: number }) {
   const data = useTripData();
   const { setNodeRef, isOver } = useDroppable({ id: "day:" + d.d, data: { day: d.d } });
-  const on = useUI((s) => s.mapDay === d.d);
+  const on = useSelectedDay() === d.d;
   return (
     <button
       ref={setNodeRef}
@@ -49,12 +73,8 @@ function DayButton({ d, count }: { d: DayInfo; count: number }) {
       style={{ ["--day" as string]: d.c }}
       aria-label={`Ir al ${d.long} ${d.n}`}
       aria-pressed={on}
-      title={on ? "Tocar de nuevo para ver todos los días en el mapa" : "Ver solo este día en el mapa"}
       onClick={() => {
-        const ui = useUI.getState();
-        // The active card clears the map filter; any other card sets it to its day.
-        ui.setMapDay(on ? null : d.d);
-        ui.goDay(d.d);
+        useUI.getState().selectDay(d.d);
         focusDay(data, d.d);
       }}
     >

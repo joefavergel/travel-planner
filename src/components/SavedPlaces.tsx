@@ -99,6 +99,7 @@ function PlaceCard({ p }: { p: Place }) {
                 title={chosen ? it.title : `Opción ${letter} para «${it.title}»`}
                 style={{ ["--day" as string]: day(it.day).c }}
                 onClick={() => {
+                  useUI.getState().reveal(it);
                   useUI.getState().select(it.id, "map");
                   useUI.getState().focus({ kind: "point", lat: p.lat, lng: p.lng, zoom: 15 });
                 }}

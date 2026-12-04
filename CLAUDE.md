@@ -68,6 +68,11 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - The application itself stays in Spanish: UI text, placeholders, `aria-label`/`title`, and any message that can reach the user (API error responses, validation messages, labels such as `CATS`, `KIND_LABEL`, `MODE_LABEL`).
 - Never rename persisted or external values to translate them: category keys (`playa`, `comida`…), seeded ids (`vuelo-1`…), and `language`/`languageCode: "es"` sent to Google.
 
+## 6. Design and specs
+
+- Design source of truth: `docs/design/DESIGN.md` (screens in `docs/design/screens/`, exact values in `docs/design/source/*.dc.html` — reference only, never copy them into the app).
+- One spec per phase in `docs/specs/`. Implement only the spec you are given; stop and ask if it conflicts with `DESIGN.md`.
+
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.

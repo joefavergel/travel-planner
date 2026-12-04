@@ -50,11 +50,10 @@ describe("itinerary", () => {
     const trip: Trip = { places: [place("p1"), place("p2")], items: [...DEFAULT_FLIGHTS, blankItem({ id: "a", day: "2026-12-06", placeId: "p1", cost: 50000 })], notes: "", transport: [] };
     const f = facts(trip, new Date(2026, 10, 9));
     expect(f[0]).toEqual(["Faltan ", "25", " días"]);
-    expect(f[1]).toEqual(["", "3", " noches y 86 h en la isla"]);
+    expect(f[1]).toEqual(["", "3", " noches en San Andrés"]);
     expect(f[2]).toEqual(["", "1", " actividad"]);
-    expect(f[3]).toEqual(["", "1", " sitio sin asignar"]);
-    expect(f[4]).toEqual(["Presupuesto ", "$ 50.000", ""]);
-    expect(f).toHaveLength(5);
+    // Budget, spend and unassigned places are no longer facts.
+    expect(f).toHaveLength(3);
     expect(unassignedPlaces(trip).map((p) => p.id)).toEqual(["p2"]);
   });
 
@@ -69,10 +68,7 @@ describe("itinerary", () => {
     expect(budgetOf(items)).toEqual({ budget: 180000, spent: 80000, pending: 100000, projected: 180000, pendingCount: 1 });
     expect(budgetOf([])).toEqual({ budget: 0, spent: 0, pending: 0, projected: 0, pendingCount: 0 });
     const trip: Trip = { places: [], items: [...DEFAULT_FLIGHTS, ...items], notes: "", transport: [] };
-    expect(facts(trip, new Date(2026, 10, 9)).slice(-2)).toEqual([
-      ["Presupuesto ", "$ 180.000", ""],
-      ["Gastado ", "$ 80.000", ""],
-    ]);
+    expect(facts(trip, new Date(2026, 10, 9)).some(([a, b]) => a.includes("Presupuesto") || a.includes("Gastado") || b.startsWith("$"))).toBe(false);
   });
 
   it("sums a day's budget, counting each item on the day it starts", () => {
@@ -121,7 +117,7 @@ describe("itinerary", () => {
     expect(unassignedPlaces(trip).map((p) => p.id)).toEqual(["libre"]);
   });
 
-  it("default days keep the colors and labels of the original", () => {
+  it("default days keep the labels of the original and start the day palette", () => {
     const days = buildDays(DEFAULT_FLIGHTS);
     expect(days.map((d) => [d.d, d.dow, d.n, d.tag])).toEqual([
       ["2026-12-04", "Vie", 4, "Salida de Bucaramanga"],
@@ -131,7 +127,7 @@ describe("itinerary", () => {
       ["2026-12-08", "Mar", 8, "Festivo · vuelo de regreso en la noche"],
       ["2026-12-09", "Mié", 9, "De vuelta en Bucaramanga"],
     ]);
-    expect(days[0].c).toBe("#6d4fd8");
+    expect(days[0].c).toBe("#8b6cff");
     expect(rangeLabel(days)).toBe("4 al 9 de diciembre de 2026");
   });
 
@@ -284,6 +280,26 @@ describe("day transport and legs", () => {
       ["aqualina", "air:ADZ", "DRIVE"],
     ]);
     expect(dayLegs(list, places, "2026-12-05", car).map((l) => [l.from.id, l.to.id])).toEqual([["air:BOG", "aqualina"]]);
+  });
+});
+
+describe("leg start rows", () => {
+  it("tags each leg with the key of the timeline row where it starts", () => {
+    const V = "2026-12-04";
+    const places = placeMap(["modelia", "aqualina", "cafe"].map(place));
+    const list = sorted([
+      blankItem({ id: "h1", kind: "hotel", day: "2026-12-03", endDay: V, time: "19:00", end: "05:30", placeId: "modelia" }),
+      blankItem({ id: "f", kind: "flight", day: V, time: "08:00", end: "10:24", from: "BOG", to: "ADZ" }),
+      blankItem({ id: "c", day: V, time: "11:00", end: "12:00", placeId: "cafe" }),
+      blankItem({ id: "h2", kind: "hotel", day: V, endDay: "2026-12-05", time: "15:00", end: "12:00", placeId: "aqualina" }),
+      blankItem({ id: "g", kind: "flight", day: V, time: "20:00", end: "21:00", from: "ADZ", to: "BOG" }),
+    ]);
+    expect(dayLegs(list, places, V, []).map((l) => [l.after, l.to.id])).toEqual([
+      ["h1:out", "air:BOG"],
+      ["f", "cafe"],
+      ["c", "aqualina"],
+      ["h2:in", "air:ADZ"],
+    ]);
   });
 });
 
